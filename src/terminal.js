@@ -12,14 +12,17 @@ function roadRoute(a, b){
   while (h.length) { const [d, u] = pop(); if (u === b) break; if (d > D[u]) continue; for (const [v, l] of RADJ[u]) if (d + l < D[v]) { D[v] = d + l; pv[v] = u; push([d + l, v]); } }
   let r = null; if (D[b] < 1e18) { const p = []; let u = b; while (u >= 0) { p.push(ROADS.nodes[u]); u = pv[u]; } p.reverse(); const c = [0]; for (let i = 1; i < p.length; i++) c.push(c[i-1] + Math.max(.01, dist(p[i-1], p[i]))); r = { p, c, L: c[c.length-1] }; if (p.length < 2) r = { p: [p[0], [p[0][0] + .1, p[0][1]]], c: [0, .1], L: .1 }; } ROUTES.set(key, r); return r;
 }
-const OPCK = { PO: 'PO', DF: 'DFDS', IF: 'IF' };
+const OPCK = PORT.checkin;
+// a lane the map does not have (d: 1) is a straight line between two points of the road network
+const laneWay = l => { if (!l.d) return roadRoute(l.a, l.b); const p = [ROADS.nodes[l.a], ROADS.nodes[l.b]]; return { p, c: [0, dist(...p)], L: dist(...p) }; };
 function termInit(){
-  TM = { border: ROADS.border.map(n => ({ n, q: [], t: 0, open: true })), ck: {}, lanes: ROADS.lanes.map((l, i) => ({ ...l, i, path: roadRoute(l.a, l.b), vis: null, k: '', veh: [], used: 0 })), veh: [], tap: false, tapQ: [], slow: 1, off: 0, on: 0, gangs: 3, qm: 0, left: 0 };
+  TM = { border: ROADS.border.map(n => ({ n, q: [], t: 0, open: true })), ck: {}, lanes: ROADS.lanes.map((l, i) => ({ ...l, i, path: laneWay(l), vis: null, k: '', veh: [], used: 0 })), veh: [], tap: false, tapQ: [], slow: 1, off: 0, on: 0, gangs: 3, qm: 0, left: 0 };
   TM.border.forEach((b, i) => b.open = i < 4); for (const k in ROADS.checkin) TM.ck[k] = ROADS.checkin[k].map((n, i) => ({ n, q: [], t: 0, open: i < 4 }));
-  for (const vis of S.visits) if (vis.st !== 'gone') termVisit(vis, true);
-  for (const v of S.ships) if (v.st === 'ALONGSIDE' && v.visit) { const q = v.visit.tm, el = (S.t - v.fastAt)/60; if (q.k === 'ferry') { q.st = el < 4 ? 'docked' : el < 20 ? 'unload' : 'load'; if (el >= 4) { const f = clamp((el - 4)/16, 0, 1); q.offH = Math.round(q.offH0*(1 - f)); q.offC = Math.round(q.offC0*(1 - f)); } if (q.st === 'load') { const f = clamp((el - 20)/18, 0, .95); for (const l of TM.lanes) if (l.vis === v.visit) { const n = Math.floor(l.veh.length*f); for (const x of l.veh.splice(0, n)) { q[x.k === 'H' ? 'onH' : 'onC']++; x.gone = true; } } TM.veh = TM.veh.filter(x => !x.gone); } } else { q.st = 'work'; q.done = clamp((S.t - v.fastAt)/Math.max(1, v.dep - v.fastAt - 1800), 0, .95); } }
+  for (const vis of S.visits) if (vis.st !== 'gone' && !vis.tm) termVisit(vis, true);
+  for (const v of S.ships) if (v.st === 'ALONGSIDE' && v.visit && v.kind !== 'naval') { const q = v.visit.tm, el = (S.t - v.fastAt)/60; if (q.k === 'ferry') { q.st = el < 4 ? 'docked' : el < 20 ? 'unload' : 'load'; if (el >= 4) { const f = clamp((el - 4)/16, 0, 1); q.offH = Math.round(q.offH0*(1 - f)); q.offC = Math.round(q.offC0*(1 - f)); } if (q.st === 'load') { const f = clamp((el - 20)/18, 0, .95); for (const l of TM.lanes) if (l.vis === v.visit) { const n = Math.floor(l.veh.length*f); for (const x of l.veh.splice(0, n)) { q[x.k === 'H' ? 'onH' : 'onC']++; x.gone = true; } } TM.veh = TM.veh.filter(x => !x.gone); } } else { q.st = 'work'; q.done = clamp((S.t - v.fastAt)/Math.max(1, v.dep - v.fastAt - 1800), 0, .95); } }
 }
 function termVisit(vis, pre){
+  if (vis.kind === 'naval') { vis.tm = { k: 'naval', st: 'lay', done: 0 }; return; }
   if (vis.kind !== 'ferry') { vis.tm = { k: vis.kind, st: 'due', done: 0, gangs: vis.kind === 'cruise' ? 0 : 1, unit: vis.kind === 'cruise' ? ['passengers', Math.round(vis.o.loa*8)] : ['tonnes', Math.round(vis.o.loa*vis.o.loa/6)] }; return; }
   const d = PORT.ships[vis.ship], K = (S.opt.level === 'busy' ? 1.1 : S.opt.level === 'quiet' ? .55 : .8)*rnd(.8, 1.1), H = Math.round(d[4]*K), C = Math.round(d[5]*K); const q = vis.tm = { k: 'ferry', st: 'due', H, C, onH: 0, onC: 0, offH0: Math.round(d[4]*K*rnd(.75, 1.05)), offC0: Math.round(d[5]*K*rnd(.6, 1)), arr: [], i: 0, tOff: 0, tOn: 0, way: 0 }; q.offH = q.offH0; q.offC = q.offC0;
   for (let i = 0; i < H + C; i++) q.arr.push([vis.dep - (48 + 82*(rand() + rand())/2)*60, i < H ? 'H' : 'C']); q.arr.sort((a, b) => a[0] - b[0]);
@@ -40,14 +43,14 @@ function termStep(dt){
   if (TM.tapQ.length) { TM.tapT = (TM.tapT || 0) + dt; if (TM.tapT > (TM.tap ? 22 : 6)) { TM.tapT = 0; enterPort(TM.tapQ.shift()); } }
   const jam = serve(TM.border, x => (x.k === 'H' ? 26 : 21)*TM.slow, x => { x.st = 'qC'; joinQ(x, TM.ck[OPCK[x.vis.op]] || Object.values(TM.ck)[0], x.at); }, dt);
   TM.qm = Math.round(jam); let cq = 0; for (const k in TM.ck) cq = Math.max(cq, serve(TM.ck[k], x => x.k === 'H' ? 34 : 24, x => toLane(x), dt)); TM.cq = Math.round(cq);
-  if (TM.qm > 900 && S.seat.TM === 'me') { TM.jam = (TM.jam || 0) + dt; if (TM.jam > 600) { TM.jam = 0; S.score.pts -= TM.tap ? 2 : 6; note(`Port traffic is queuing back into the town${TM.tap ? '' : '. Turn on the A20 lorry queue (TAP) or open more border booths'}.`, 'bad'); } } else TM.jam = 0;
+  if (TM.qm > 900 && S.seat.TM === 'me') { TM.jam = (TM.jam || 0) + dt; if (TM.jam > 600) { TM.jam = 0; S.score.pts -= TM.tap ? 2 : 6; note(`Port traffic is queuing back into the town${TM.tap ? '' : `. Turn on the ${PORT.tap.n} or open more border booths`}.`, 'bad'); } } else TM.jam = 0;
   for (const x of TM.veh) { if (x.gone) continue;
     if (x.st === 'toL') { drive(x, x.path.L + 6, dt); if (x.s >= x.path.L - 1) { x.st = 'lane'; x.path = x.lane.path; x.s = 0; } }
     else if (x.st === 'lane') { const t = x.tg === undefined || S.tick % 3 < dt ? (x.tg = laneS(x.lane, x)) : x.tg; if (x.s < t - .2) drive(x, t, dt); else x.v = 0; }
     else if (x.st === 'toS') { drive(x, x.path.L + 30, dt); if (x.s >= x.path.L - 1) { x.gone = true; const q = x.vis.tm; q.way--; q[x.k === 'H' ? 'onH' : 'onC']++; TM.on++; } }
     else if (x.st === 'off') { drive(x, x.path.L + 30, dt); if (x.s >= x.path.L - 1) { x.gone = true; TM.off++; } } }
   if (S.tick % 5 < dt) TM.veh = TM.veh.filter(x => !x.gone);
-  for (const v of S.ships) if (v.st === 'ALONGSIDE' && v.visit && v.leg === 'ARR' && !v.adrift) shipSide(v, dt);
+  for (const v of S.ships) if (v.st === 'ALONGSIDE' && v.visit && v.leg === 'ARR' && !v.adrift && v.kind !== 'naval') shipSide(v, dt);
 }
 function enterPort(x){ const src = ROADS.in[rand() < (x.k === 'H' ? .8 : .6) ? 0 : ROADS.in.length - 1]; TM.veh.push(x); x.st = 'qB'; joinQ(x, TM.border, src); }
 function shipSide(v, dt){
@@ -67,7 +70,7 @@ function termArrived(v){ v.visit.tm.st = 'docked'; }
 function termLeft(v){ for (const l of TM.lanes) if (l.vis === v.visit && !l.veh.length) { l.vis = null; l.k = ''; l.used = 0; } }
 function termBerth(v){ /* lanes already filled stay where they are: the lorries drive round to the new berth */ }
 function termCmd(v, k){
-  const q = v.visit && v.visit.tm; if (!q || v.st !== 'ALONGSIDE') return [false, 'It is not alongside.']; const who = v.visit.ship, b = bName(berthOf(v.berth));
+  const q = v.visit && v.visit.tm; if (!q || v.st !== 'ALONGSIDE' || v.kind === 'naval') return [false, 'It is not alongside the terminal.']; const who = v.visit.ship, b = bName(berthOf(v.berth));
   if (q.k !== 'ferry') { if (k === 'RAMP' && q.st === 'docked') { met(v); q.st = 'work'; say(PORT.channels.TM[0], `${b}: ${q.k === 'cruise' ? 'gangways down' : 'cranes working'} for ${who}.`, v, 'ctl'); return [true]; } if (k === 'CLOSE' && q.st === 'work') { if (q.done < 1) { const w = warnOnce(v, 'C', `Only ${Math.round(q.done*100)}% finished.`); if (w) return w; } met(v); q.st = 'closed'; q.ct = S.t; say(PORT.channels.TM[0], `${b}: ${who} is finished and closing up.`, v, 'ctl'); return [true]; } return [false, 'Not yet.']; }
   const go = (st, text) => { met(v); q.st = st; say(PORT.channels.TM[0], `${b}: ${text}`, v, 'ctl'); return [true]; };
   if (k === 'RAMP') { if (q.st !== 'docked') return [false, 'The ramp is already down.']; q.rt = S.t + 75; return go('ramp', `lowering the linkspan to ${who}.`); } if (k === 'UNLOAD') return q.st === 'open' ? go('unload', `unload ${who}, ${q.offH} lorries and ${q.offC} cars to the exit road.`) : [false, q.st === 'ramp' || q.st === 'docked' ? 'The ramp is not down yet.' : 'Already unloading.'];
@@ -75,7 +78,7 @@ function termCmd(v, k){
   if (k === 'CLOSE') { if (q.st !== 'load') return [false, 'It is not loading.']; const left = q.H + q.C - q.onH - q.onC - q.way; if (left > 0 && S.t < v.dep - 300) { const w = warnOnce(v, 'C', `${left} vehicles are still to load.`); if (w) return w; } return go('closing', `loading closed for ${who}, raise the ramp after the last vehicle.`); } return [false, ''];
 }
 // whole-terminal controls: border booths, check-in booths per operator, the A20 lorry queue and crane gangs
-function termSet(k, n, id){ if (k === 'BORDER') { n = clamp(n, 1, TM.border.length); TM.border.forEach((b, i) => b.open = i < n); } else if (k === 'CHECKIN') { const c = TM.ck[id]; n = clamp(n, 1, c.length); c.forEach((b, i) => b.open = i < n); } else if (k === 'TAP') { TM.tap = !!n; note(n ? 'A20 lorry queue (TAP) on: lorries are held at the edge of town.' : 'A20 lorry queue (TAP) off.'); } else if (k === 'GANGS') { const q = S.ships.find(v => v.id === id).visit.tm, used = S.ships.reduce((a, v) => a + (v.st === 'ALONGSIDE' && v.visit.tm.gangs && v.visit.tm !== q ? v.visit.tm.gangs : 0), 0); q.gangs = clamp(n, 0, TM.gangs - used); } if (S.lesson) S.lesson.did(k, null, n); }
+function termSet(k, n, id){ if (k === 'BORDER') { n = clamp(n, 1, TM.border.length); TM.border.forEach((b, i) => b.open = i < n); } else if (k === 'CHECKIN') { const c = TM.ck[id]; n = clamp(n, 1, c.length); c.forEach((b, i) => b.open = i < n); } else if (k === 'TAP') { TM.tap = !!n; note(n ? `${PORT.tap.n} on: lorries are held ${PORT.tap.at}.` : `${PORT.tap.n} off.`); } else if (k === 'GANGS') { const q = S.ships.find(v => v.id === id).visit.tm, used = S.ships.reduce((a, v) => a + (v.st === 'ALONGSIDE' && v.visit.tm.gangs && v.visit.tm !== q ? v.visit.tm.gangs : 0), 0); q.gangs = clamp(n, 0, TM.gangs - used); } if (S.lesson) S.lesson.did(k, null, n); }
 
 // how far down a berth's linkspan is: 0 up, 1 on the ship
 function rampDown(id){ const v = S.ships.find(s => s.berth === id && s.st === 'ALONGSIDE' && s.visit && s.visit.tm.k === 'ferry'); if (!v) return 0; const q = v.visit.tm; if (v.leg === 'DEP' || q.st === 'docked') return 0; if (q.st === 'ramp') return clamp(1 - (q.rt - S.t)/75, 0, 1); if (q.st === 'closed') return clamp((q.ct - 20 - S.t)/75, 0, 1); return 1; }

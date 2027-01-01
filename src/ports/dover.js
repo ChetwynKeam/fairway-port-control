@@ -19,14 +19,14 @@ const PORT = {
     W: { n: 'Western', mid: [-78, -857], out: [270, -1750], away: [560, -1690], hold: [1500, -3600], wait: [[150, -3700, 275], [2300, -1250, 280]], lights: [-150, -942], face: 157, wide: 240 } },
   // ferry berths: the linkspan, the way the berth points out to sea, and how far out ships swing
   berths: [
-    { id: '2', k: 'ferry', at: [604, 771], out: 162, swing: 350, loa: 215, depth: 7.5, ent: 'E' },
-    { id: '3', k: 'ferry', at: [560, 754], out: 162, swing: 355, loa: 215, depth: 7.5, ent: 'E' },
-    { id: '5', k: 'ferry', at: [442, 668], out: 156, swing: 320, loa: 215, depth: 7.5, ent: 'E' },
-    { id: '6', k: 'ferry', at: [397, 650], out: 156, swing: 320, loa: 215, depth: 7.5, ent: 'E' },
-    { id: '7', k: 'ferry', at: [265, 564], out: 137.6, swing: 345, loa: 235, depth: 8, ent: 'E' },
-    { id: '8', k: 'ferry', at: [208, 451], out: 138, swing: 355, loa: 235, depth: 8, ent: 'E' },
-    { id: '9', k: 'ferry', at: [164, 413], out: 138, swing: 360, loa: 235, depth: 8, ent: 'E' },
-    { id: 'LB', n: 'Eastern Arm lay-by', k: 'layby', face: [903, 470], nrm: 273.5, hdg: 176.5, sw: [[735, 395]], loa: 235, depth: 8, ent: 'E' },
+    { id: '2', k: 'ferry', tug: -1, at: [604, 771], out: 162, swing: 350, loa: 215, depth: 7.5, ent: 'E' },
+    { id: '3', k: 'ferry', tug: 1, at: [560, 754], out: 162, swing: 355, loa: 215, depth: 7.5, ent: 'E' },
+    { id: '5', k: 'ferry', tug: -1, at: [442, 668], out: 156, swing: 320, loa: 215, depth: 7.5, ent: 'E' },
+    { id: '6', k: 'ferry', tug: 1, at: [397, 650], out: 156, swing: 320, loa: 215, depth: 7.5, ent: 'E' },
+    { id: '7', k: 'ferry', tug: 1, at: [265, 564], out: 137.6, swing: 345, loa: 235, depth: 8, ent: 'E' },
+    { id: '8', k: 'ferry', tug: -1, at: [208, 451], out: 138, swing: 355, loa: 235, depth: 8, ent: 'E' },
+    { id: '9', k: 'ferry', tug: 1, at: [164, 413], out: 138, swing: 360, loa: 235, depth: 8, ent: 'E' },
+    { id: 'LB', n: 'Eastern Arm lay-by', short: 'Lay-by', k: 'layby', face: [903, 470], nrm: 273.5, hdg: 176.5, sw: [[735, 395]], loa: 235, depth: 8, ent: 'E' },
     { id: 'CT1', n: 'Cruise Terminal 1', k: 'cruise', face: [-917, -766], nrm: 38, hdg: 128, sw: [[-690, -712]], loa: 300, depth: 9, ent: 'W' },
     { id: 'CT2', n: 'Cruise Terminal 2', k: 'cruise', face: [-572, -885], nrm: 2.6, hdg: 92.6, sw: [[-225, -625], [-335, -785]], loa: 330, depth: 10.5, ent: 'W' },
     { id: 'WD4', n: 'Cargo east face', k: 'cargo', face: [-614, -393], nrm: 59, hdg: 149, sw: [[-400, -330]], loa: 240, depth: 10, ent: 'W' },
@@ -70,7 +70,7 @@ const PORT = {
     "Côte d'Opale": ['OPAL', 214.5, 27.8, 6.4, 74, 90], 'Côte des Dunes': ['DUNE', 186, 28, 6.5, 62, 100], 'Côte des Flandres': ['FLAN', 186, 28, 6.5, 62, 100],
     'Dover Seaways': ['DVSW', 187, 28.4, 6.7, 64, 70], 'Delft Seaways': ['DLSW', 187, 28.4, 6.7, 64, 70], 'Dunkerque Seaways': ['DKSW', 187, 28.4, 6.7, 64, 70],
     'Isle of Innisfree': ['INFR', 186, 28, 6.5, 60, 95], 'Isle of Inisheer': ['INSH', 187, 27, 6.3, 58, 60], 'Isle of Inishmore': ['INMO', 182.5, 27.8, 5.8, 50, 110] },
-  ops: { PO: { n: 'P&O Ferries', hull: '#1d3f8f', top: '#f4f6f8', fun: '#1b3b86' }, DF: { n: 'DFDS', hull: '#0c2340', top: '#eef1f4', fun: '#0c2340' }, IF: { n: 'Irish Ferries', hull: '#f2f4f3', top: '#fbfcfb', fun: '#1f7a4d' } },
+  ops: { PO: { n: 'P&O Ferries', ink: '#2c55b5', hull: '#1d3f8f', top: '#f4f6f8', fun: '#1b3b86' }, DF: { n: 'DFDS', ink: '#1a5d78', hull: '#0c2340', top: '#eef1f4', fun: '#0c2340' }, IF: { n: 'Irish Ferries', ink: '#2c8257', hull: '#f2f4f3', top: '#fbfcfb', fun: '#1f7a4d' } },
   occasional: [     // cruise calls and cargo; invented names
     { k: 'cruise', n: 'Ocean Meridian', c: 'OMER', loa: 294, beam: 32.2, dr: 8.1, arr: '06:20', dep: '17:30', berth: 'CT2', from: 'west', to: 'north' }, { k: 'cruise', n: 'Crystal Fjord', c: 'CRFJ', loa: 238, beam: 30, dr: 7.4, arr: '07:25', dep: '18:20', berth: 'CT1', from: 'north', to: 'west' },
     { k: 'cargo', n: 'Costa Banana', c: 'BANA', loa: 190, beam: 30, dr: 9.1, arr: '11:20', dep: '21:30', berth: 'WD4', from: 'west', to: 'north' }, { k: 'coaster', n: 'Kentish Trader', c: 'KENT', loa: 90, beam: 13.6, dr: 5.2, arr: '09:10', dep: '15:20', berth: 'WD5', from: 'north', to: 'west' }, { k: 'coaster', n: 'Baltic Heron', c: 'BALH', loa: 112, beam: 16.5, dr: 6.1, arr: '19:15', dep: '23:20', berth: 'WD5', from: 'north', to: 'north' }],
@@ -78,6 +78,22 @@ const PORT = {
     sw: { n: 'South-westerly', d: 'The usual Channel weather: a fresh breeze and a slight sea.', dir: 230, kn: 16, gust: 22, vis: 12000, sea: 1 }, calm: { n: 'High pressure', d: 'Light winds, good visibility, yachts about.', dir: 120, kn: 5, gust: 7, vis: 18000, sea: 0, yachts: 1 },
     gale: { n: 'South-west gale', d: 'Gale force 8 on the Western Entrance. Tugs for most ships, slow berthing.', dir: 225, kn: 38, gust: 50, vis: 7000, sea: 3 }, ne: { n: 'North-easterly', d: 'Strong on the beam at the Eastern Entrance, with the stream across it.', dir: 50, kn: 31, gust: 40, vis: 9000, sea: 2 },
     fog: { n: 'Channel fog', d: 'Under half a mile. Ships slow down and need more room.', dir: 180, kn: 4, gust: 5, vis: 600, sea: 0 } },
+  // ── things only this port has, for the shared engine ──
+  checkin: { PO: 'PO', DF: 'DFDS', IF: 'IF' }, tap: { n: 'A20 lorry queue (TAP)', at: 'at the edge of town' },
+  // small: the entrance small craft use, and where they come from; via: round the headland when round says so
+  small: { ent: 'W', sea: [[-3800, -3600], [-1200, -5200], [2600, -4700], [5200, -2600]], via: [[1700, -2300]], round: p => p[0] > 1500 && p[1] > -1600 }, nexts: ['west', 'north'], closes: ['calais', 'dunkirk'],
+  smallBoat: { x: [6500, 14500], y: [-8500, -3800], n: [14, 46], to: [1500, 3500], say: 'A small open boat with about # people aboard' }, giveUp: { n: 'Ramsgate', way: [[4200, -3800], [9000, -1500]] },
+  rogue: { lane: 'SW', as: 'NE', say: 'is heading north-east in the south-west lane.', fix: [[26000, -3900], [32776, 1288], [41230, 5526], [43500, 6700]] },
+  stray: { ent: 'E', pts: [[2900, 1500], [2150, -165], [1264.744250370276, 69.23860489327278], [1000, -900], [300, -2100]], stop: 2646.122942192009, say: 'is crossing the Eastern approach without calling.', need: 'In the ferry approach' },
+  // ways to and from the anchorages
+  ways: {
+    toAnchor(me, g, a){ const c = [200, 0]; let w = []; if (nearSeg(c, me, g) < 3600) { w = [[2600, -5400], [7200, -1600]]; if (g[0] < me[0]) w.reverse(); w = w.filter(p => dist(me, p) < dist(me, g) + 4000 && dist(p, g) < dist(me, g) + 1500); } else if (lineOnLand(me, g, 150)) w = [[9000, 600]]; if (w.length && lineOnLand(w[0], g, 150)) w.push([8600, 5200]); return w; },
+    back: a => a.id === 'D' || a.id === 'M' ? [[8600, 3200], [5600, 700]] : [[1500, -4200]],
+    leave: (a, nx, back) => a.id === 'F' ? nx === 'north' ? [[3600, -4800], ...back.slice(1)] : back.slice(2) : nx === 'north' ? back.slice(3) : [[9200, 2600], [7200, -2600], ...back.slice(1)],
+    shelterFrom: dir => dir > 90 && dir < 300 ? ['west', 'north', 'west'] : ['north', 'west'] },
+  // one nautical mile off the breakwaters; and the lamps drawn at night
+  limit(){ const a = []; for (let h = 42; h <= 235; h += 4) { const p = off([150, -250], h, 850 + NM + 250*Math.cos((h - 90)*D2R)); if (!isLand(...p)) a.push(p); } return a; },
+  lamps: [[560, 790], [430, 700], [250, 610], [180, 480], [700, 830], [330, 740], [60, 640], [-560, -370], [-700, -430], [-890, -700], [-560, -920]],
   roadNames: ['A20', 'A2'], credit: 'Contains modified Copernicus Sentinel data 2023-2026 · © Environment Agency LIDAR (OGL v3) · Layout © OpenStreetMap contributors', mapCredit: '© OpenStreetMap contributors',
   sources: 'VHF and signals: published pilot notes. Accident reports of the MAIB for the swing and stern-to berthing.'
 };

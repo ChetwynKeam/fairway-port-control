@@ -16,9 +16,11 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;',
 // land or water: bit masks made from the map (4 m over the harbour, 90 m over the whole chart)
 const MASK = [];
 async function loadMasks(){
+  const L = Object.values(PORT.locks || {}).flatMap(q => q.gates.map(([x, y]) => [x - 9, y - q.w/2 + 3, x + 9, y + q.w/2 - 3]));
   for (const m of [GEO.mask, GEO.wide]) {
     const b = Uint8Array.from(atob(m.z), c => c.charCodeAt(0));
     const u = new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer());
+    if (m === GEO.mask) for (const [x0, y0, x1, y1] of L) for (let i = Math.floor((x0 - m.x0)/m.res); i <= (x1 - m.x0)/m.res; i++) for (let j = Math.floor((m.y0 - y1)/m.res); j <= (m.y0 - y0)/m.res; j++) u[(j*m.w + i) >> 3] &= ~(128 >> ((j*m.w + i) & 7));      // lock gates open and close: not land
     MASK.push({ ...m, bit: (i, j) => (u[(j*m.w + i) >> 3] >> (7 - ((j*m.w + i) & 7))) & 1 });
   }
 }
@@ -45,7 +47,7 @@ function sunAlt(ms = nowMs()){
 function tideArg(ms){ const d = (ms/864e5 + 2440587.5) - 2451545, T = (ms % 864e5)/36e5*15; return { T, s: 218.3165 + 13.17639648*d, h: 280.4661 + .98564736*d, p: 83.3532 + .11140353*d }; }
 function tideAt(t = S.t){
   const { T, s, h, p } = tideArg(nowMs(t)), K = PORT.tide, c = ([a, g], v) => a*Math.cos((v - g)*D2R);
-  return K.z0 + c(K.M2, 2*(T + h - s)) + c(K.S2, 2*T) + c(K.N2, 2*T - 3*s + 2*h + p);
+  return K.z0 + c(K.M2, 2*(T + h - s)) + c(K.S2, 2*T) + c(K.N2, 2*T - 3*s + 2*h + p) + (K.M4 ? c(K.M4, 4*(T + h - s)) : 0);
 }
 function nextTides(t = S.t, n = 4){ const o = []; let a = tideAt(t - 300), b = tideAt(t); for (let k = t + 300; o.length < n && k < t + 100000; k += 300) { const c = tideAt(k); if ((b - a)*(c - b) <= 0 && (b !== a)) o.push({ t: k - 300, h: b, hw: b > a }); a = b; b = c; } return o; }
 function lastHW(t = S.t){ let best = t, h = -1; for (let k = t - 46000; k <= t + 1200; k += 600) { const v = tideAt(k); if (v > h) { h = v; best = k; } } return best; }
@@ -56,6 +58,6 @@ function streamRate(t = S.t){        // −1 … 1 along PORT.stream.dir (positi
   return STREAM.amp*Math.cos((t - STREAM.hw - K.peakAfterHW*3600)/(12.42*3600)*TAU);
 }
 function streamAt(x, y, t = S.t){    // knots: [rate, direction it sets towards]
-  const K = PORT.stream; if (inPoly([x, y], PORT.harbour)) return [0, 0];
+  const K = PORT.stream; if (K.gap) { const g = K.gap, d = dist([x, y], g.at); if (d < g.r) { const k = (tideAt(t + 600) - tideAt(t - 600))*3*g.k*(1 - (d/g.r)**2); return [Math.abs(k), k >= 0 ? g.flood : g.ebb]; } } if (inPoly([x, y], PORT.harbour)) return [0, 0];
   const d = Math.max(0, dist([x, y], PORT.centre) - 1500), r = streamRate(t)*lerp(K.near, K.off, clamp(d/12000, 0, 1)); return [Math.abs(r), r >= 0 ? K.dir : norm(K.dir + 180)];
 }

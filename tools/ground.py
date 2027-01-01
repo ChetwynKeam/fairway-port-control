@@ -187,10 +187,10 @@ def main():
         mc,ma=surf(L,lambda c:paint_map(c,land,L)); m=(LAND*(1-ma)+mc); 
         k2=np.maximum(lk,0); m=SEA*(1-k2)+m*k2; edge=cv2.morphologyEx(land,cv2.MORPH_GRADIENT,np.ones((3,3),np.uint8))[...,None]; m=np.where(edge>0,m*.8,m); m=feather(L,LV[2],m,up(M2.astype(np.float32),L,LV[2]),120); save(z,'map',m); res[z]=(m,S)
         if z==1:
-            f=cv2.resize(m.astype(np.float32),None,fx=.4,fy=.4,interpolation=cv2.INTER_AREA); x,y=int((L['x0']+6000)/5),int((6000-L['y0'])/5); M2=M2.copy(); M2[y:y+f.shape[0],x:x+f.shape[1]]=f; save(2,'map',M2)
+            f=cv2.resize(m.astype(np.float32),None,fx=.4,fy=.4,interpolation=cv2.INTER_AREA); x,y=int((L['x0']-LV[2]['x0'])/5),int((LV[2]['y0']-L['y0'])/5); M2=M2.copy(); M2[y:y+f.shape[0],x:x+f.shape[1]]=f; save(2,'map',M2)
         if z==0: np.save(G+'land0.npy',land); np.save(G+'dsm0.npy',zz.astype(np.float32))
         else: np.save(G+'land1.npy',land)
     np.save(G+'wet3.npy',wet3); np.save(G+'wet2.npy',wet2)
     p=lambda a,n:cv2.imwrite(G+n,np.uint8(np.clip(a,0,255))[...,::-1])
-    p(cv2.resize(res[0][1],None,fx=.2,fy=.2,interpolation=cv2.INTER_AREA),'p_sat0.png'); p(res[0][1][1200:2700,4200:6200],'p_satE.png'); p(cv2.resize(res[0][0],None,fx=.2,fy=.2,interpolation=cv2.INTER_AREA),'p_map0.png'); p(S3,'p_sat3.png'); p(cv2.resize(S2,None,fx=.5,fy=.5),'p_sat2.png')
+    p(cv2.resize(res[0][1],None,fx=.2,fy=.2,interpolation=cv2.INTER_AREA),'p_sat0.png'); p(cv2.resize(res[0][0],None,fx=.2,fy=.2,interpolation=cv2.INTER_AREA),'p_map0.png'); p(S3,'p_sat3.png'); p(cv2.resize(S2,None,fx=.5,fy=.5),'p_sat2.png')
 main()

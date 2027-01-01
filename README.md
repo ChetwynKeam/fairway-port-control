@@ -1,7 +1,7 @@
 # Fairway Port Control
 
-A port control simulator for the browser, built the way Clearway ATC is: one engine, one profile and map for each port. First port: **Dover**.
-A game, not for navigation, and not connected with the Port of Dover or the ferry companies.
+A port control simulator for the browser, built the way Clearway ATC is: one engine, one profile and map for each port. Ports: **Dover** and **Portsmouth** (with its naval base).
+A game, not for navigation, and not connected with the ports, the Royal Navy or the ferry companies.
 
     python3 build.py            # src/ -> docs/ (the site, a page for each port, and its simulator at <port>/play/)
     python3 -m http.server -d docs 8000
@@ -23,11 +23,13 @@ The microphone for spoken orders works there (Chrome, Edge or Safari).
 | `src/watch.js` | the watch as a game: ships that call again, which call is most urgent, berth trouble, targets |
 | `src/harbour.js` | emergencies and harbour jobs (`S.jobs`, orders in `JOBACT`), and the position record for the replay |
 | `src/marina.js` | moored boats that go out and come home, and where ferries are between visits |
+| `src/shuttle.js` | local ferries that cross all day (`PORT.shuttles`): they need no orders and keep clear of ships |
+| `src/naval.js` | warships (`PORT.naval`): the movement programme `S.moves`, closed channel `S.shut`, exclusion zones, escorts, moves between jetties, cold moves, the lock |
 | `src/save.js` | a watch as text and back (`pack`, `unpack`) |
 | `src/detail.js`, `src/replay.js` | moored boats, linkspans and emergencies on the chart; the replay |
 | `src/phrase.js`, `src/radio.js` | typed and spoken orders, voices and sounds |
 | `src/view.js`, `src/ui.js` | chart (satellite, map, radar), panels, passage and berth planners |
-| `src/academy.js` | guided exercises |
+| `src/academy.js`, `src/ports/<id>.lessons.js` | how exercises run, and each port's own |
 | `src/career.js` | the logbook and badges, shared by the simulator and the Career page |
 | `src/site/`, `src/ports/<id>.site.json` | the website's styles and scripts, and a port's briefing page. The other pages' text is in `build.py` |
 | `src/ports/<id>.js` | the port profile; `<id>.geo.js` is generated |
@@ -37,11 +39,13 @@ The microphone for spoken orders works there (Chrome, Edge or Safari).
 2. Fetch the map with `tools/osm.py`, find clear satellite days with `tools/scenes.py`, get their colours with `tools/sat.py` (near and wide), and put height data in `x/`.
 3. `tools/ground.py` makes the tiles, then `tools/geo.py`, then `tools/roads.py` (it adds to geo's file) and `tools/walls.py` (breakwaters as outlines, so they show when zoomed out) make `<id>.geo.js`.
 4. `src/ports/<id>.js`: channels, entrances, berths, routes, lanes, anchorages, timetable, ships, tide.
-5. Write `src/ports/<id>.site.json` (copy Dover's) and add a line to `PORTS` in `build.py`.
+5. Write `src/ports/<id>.lessons.js` and list its exercises in `LESSON_IDS` (`src/career.js`). Write `src/ports/<id>.site.json` (copy Dover's) and add a line to `PORTS` in `build.py`.
 6. `node tools/shots.cjs <id>` takes the pictures for the site.
 7. Run the tests. Look at every berth with a ship on it at close zoom: hulls must lie beside the quay, not on it.
 
 ## Tests
+Each runs for Dover, or for another port with `PORT=portsmouth` in front (`tugs.cjs` is for Dover only).
+- `node test/stress.cjs [hours] [weather] [level] [start hour] [seed]`: every hull checked against the land and every other hull, and how long ships wait.
 - `test/all.sh`, `test/days.sh`, `test/more.sh <seed>`: the AI runs the port for hours in every weather. No contacts, nothing stuck, nothing aground.
 - `node test/jobs.cjs [kind ...]`: every emergency and harbour job run to its end by the AI, by a player, and ignored.
 - `node test/save.cjs`: a saved watch, opened again, goes on exactly as the one that never stopped.
@@ -59,11 +63,21 @@ The microphone for spoken orders works there (Chrome, Edge or Safari).
 - Two extra tugs in a gale (`craft.gale`) are enough; four did no better.
 - A speed limit holds only until the next one in `lim`, so limits may rise again.
 
+## Lessons from Portsmouth
+- One narrow entrance: ships may meet in the wide part (`pass`, metres from the gap), so inbound and outbound tracks are apart (`chan`/`chanOut`, `inner`/`innerOut`).
+- Distances that suit Dover's wide harbour stop everything in a narrow one. They are in `PORT.zone` (`gap`, `near`, `yield`, `swap`).
+- Before the channel closes for a carrier, refuse everyone who would not be clear in time. Without that the carrier waited an hour for the last one.
+- A ship must keep back from one that is turning round ahead of it, not only from one on its track.
+- Ferries of one route that share a landing place leave together or wait for each other.
+
 ## What is real and what is not
+Portsmouth, from published sources: layout (OpenStreetMap), channels 11 and 12, the closed channel for the carriers, the 250, 100 and 50 metre zones, passing areas, the small boat channel, the speed limit, jetty codes and the form of the movement programme. Representative or invented: where each ship lies, every naval move and its time, wind and tide limits, tug and escort numbers, entrance signals, timetables, visiting warships, cargo and cruise ships, all emergencies.
+
+Dover:
 From published sources: harbour layout, buoys, lights and lanes (OpenStreetMap), VHF channels, three-light entry signals, asking leave before entering or leaving, the one-mile limit, ferries berthing stern to.
 Representative: timetable, loads, berth depths, wind limits, tug use, tide heights to about a few decimetres, anchorage positions. Invented: names of cruise, cargo, passing and small craft, and of the gale tugs, fuel barge and dredger. All emergencies, and where the rescue and work boats lie, are made up. No live ship positions.
 
-Reading: [Dover Port Control](https://www.noonsite.com/business/dover-port-control/), [Dover marina and harbour notes](https://www.visitmyharbour.com/harbours/channel-east/dover-marina/), MAIB report on *Pride of Provence* (2003), [cruise berths](https://www.cruiseeurope.com/port-information/dover).
+Reading: [King's Harbour Master Portsmouth](https://www.royalnavy.mod.uk/khm/portsmouth), [Southampton VTS](https://www.southamptonvts.co.uk/), [Solent Handbook](http://www.solenthandbook.com/harbours.php?h=108&n=portsmouth-gosport), [Dover Port Control](https://www.noonsite.com/business/dover-port-control/), [Dover marina and harbour notes](https://www.visitmyharbour.com/harbours/channel-east/dover-marina/), MAIB report on *Pride of Provence* (2003), [cruise berths](https://www.cruiseeurope.com/port-information/dover).
 
 ## Licences
 Contains modified Copernicus Sentinel data 2023-2026. Contains Environment Agency information © Environment Agency and database right (Open Government Licence v3). Layout and map © OpenStreetMap contributors (ODbL).

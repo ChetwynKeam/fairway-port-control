@@ -1,5 +1,5 @@
 {
- "code": "GBDVR", "short": "DVR", "name": "Dover", "full": "Port of Dover", "country": "United Kingdom", "region": "UK & Ireland", "new": true, "difficulty": 4,
+ "code": "GBDVR", "short": "DVR", "name": "Dover", "full": "Port of Dover", "country": "United Kingdom", "region": "UK & Ireland", "difficulty": 4,
  "blurb": "Seven ferry berths behind two narrow entrances, cargo and cruise terminals, a marina, and the busiest strait in the world outside.",
  "tags": ["VTS", "PORT", "TERMINAL"], "tagline": "Ch 74 · Ch 11",
  "lede": "Ferries from Calais and Dunkirk turn inside the harbour and back on to their berths while the stream runs hard across the entrance. You work Dover Port Control, Channel VTS and the ferry terminal, from 26 miles out to the ramp.",

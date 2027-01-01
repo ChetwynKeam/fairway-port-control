@@ -1,0 +1,285 @@
+{
+ "code": "GBPME",
+ "short": "PME",
+ "name": "Portsmouth",
+ "full": "Portsmouth Harbour",
+ "country": "United Kingdom",
+ "region": "UK & Ireland",
+ "new": true,
+ "difficulty": 5,
+ "blurb": "A naval base, a cross-Channel ferry port and the Isle of Wight ferries, all through one gap 200 metres wide.",
+ "tags": [
+  "VTS",
+  "PORT",
+  "NAVAL",
+  "TERMINAL"
+ ],
+ "tagline": "Ch 11 · Ch 12",
+ "lede": "An aircraft carrier can only leave near high water, with six tugs and the channel closed behind it. Ferries from five ports, cargo ships, catamarans and hundreds of yachts want the same channel. You decide who moves, and when.",
+ "kv": [
+  [
+   "Harbour Control",
+   "Ch 11"
+  ],
+  [
+   "Solent VTS",
+   "Ch 12"
+  ],
+  [
+   "Speed limit",
+   "10 knots inside"
+  ],
+  [
+   "Layout",
+   "OpenStreetMap"
+  ]
+ ],
+ "facts": [
+  [
+   "13",
+   "Naval jetties and basin berths, by their real codes"
+  ],
+  [
+   "16",
+   "Warships: carriers, destroyers, frigates, patrol ships, minehunters, a tanker, a visiting submarine"
+  ],
+  [
+   "200 m",
+   "Width of the entrance, shared by everyone"
+  ],
+  [
+   "4",
+   "Cross-Channel ferry berths, and two cargo quays"
+  ],
+  [
+   "4",
+   "Ferry lines to the Isle of Wight and Gosport, crossing all day"
+  ],
+  [
+   "7",
+   "Tugs. A carrier takes six of them"
+  ]
+ ],
+ "made": [
+  "A naval base in a busy harbour.",
+  "The jetties, basins, channel marks, pontoons and roads come from OpenStreetMap. The ground is Sentinel-2 colour over the Environment Agency’s laser survey, or a street map if you prefer one."
+ ],
+ "features": [
+  [
+   "The carriers",
+   "Each needs enough tide, a wind under 25 knots, a pilot, six tugs and three escort launches. You close the channel, sail the ship inside a 250 metre ring that nobody may enter, and open up again as soon as you can.",
+   "Published harbour directions"
+  ],
+  [
+   "The naval programme",
+   "Every warship move has a serial, a time and two jetty codes, such as FLJ1 to UHAF. Approve it, move it or cancel it. The programme tells you when tugs, tide or another ship stand in the way.",
+   "Format of the published daily movements"
+  ],
+  [
+   "Not just in and out",
+   "Destroyers shift to the ammunition jetty under a red flag. A frigate with no engines is towed out of the basin through a lock. Ships fuel, store, go to anchor and come home from patrol.",
+   "Representative moves"
+  ],
+  [
+   "A submarine and visitors",
+   "A visiting submarine comes in low and closely guarded. Foreign warships wait at Spithead for the pilot.",
+   "Invented ships"
+  ],
+  [
+   "One way in",
+   "Everyone uses a dredged channel 2 miles long and a narrow gap at the end, where the tide runs hard. Two ships may pass in the wide part, not in the gap.",
+   "Published passing rules"
+  ],
+  [
+   "Ferries that never stop",
+   "Isle of Wight car ferries, catamarans, the hovercraft and the Gosport ferry cross all day. They find their own way, and wait when you close the channel.",
+   "Representative timetable"
+  ],
+  [
+   "The ferry port",
+   "Ships from Caen, Cherbourg, St Malo, Spain and the Channel Islands back on to their ramps. Lorries and cars come off the motorway through check-in and border control.",
+   "Road layout from OpenStreetMap"
+  ],
+  [
+   "Hundreds of yachts",
+   "Four marinas, and a small boat channel of their own down the western side. Most keep to it. Now and then one wanders across, or into the exclusion zone.",
+   "Published small boat channel"
+  ],
+  [
+   "The Solent outside",
+   "Ships for Southampton pass between the forts on their way in and out. In a gale, coasters come in to anchor in the lee of the Isle of Wight.",
+   "Representative traffic"
+  ]
+ ],
+ "posHead": [
+  "Four positions, one console",
+  "From the forts to the ramp.",
+  "One chart does it all. Scroll out for the Solent, scroll in for the jetties, the tugs and the lorries."
+ ],
+ "positions": [
+  [
+   "strait",
+   "SOLENT VTS · CH 12",
+   "Solent",
+   "Ships report in from sea. Identify them, set speeds, keep them clear of the Southampton traffic and find anchorages in a gale."
+  ],
+  [
+   "carrier",
+   "HARBOUR CONTROL · CH 11",
+   "Harbour",
+   "Every clearance through the entrance: ferries, cargo, warships and yachts. Close the channel for a carrier and open it again."
+  ],
+  [
+   "harbour",
+   "NAVAL MOVEMENTS",
+   "Naval",
+   "The day’s programme. Find each warship a time that has the tide, the tugs, the escorts and a free jetty."
+  ],
+  [
+   "terminal",
+   "FERRY PORT",
+   "Terminal",
+   "Turn each ferry round: ramp, unloading, loading and the last call. Keep the queue off the motorway."
+  ]
+ ],
+ "real": "The harbour, jetties, channel, buoys, lights and roads follow the real port. Radio channels, the closed channel, the 250, 100 and 50 metre zones, the small boat channel, the passing rules and the jetty codes follow published harbour directions and notices. Real ship names are used, but where each ship lies and every movement, time, wind limit, tide limit, tug count and load is made up. Visiting warships, cargo and cruise ships, yachts and all emergencies are invented, the entrance signals are representative, and no live ship positions are used. It is a game, not for navigation, and has no connection with the Royal Navy, the King’s Harbour Master, the port or the ferry companies.",
+ "sources": [
+  [
+   "OpenStreetMap",
+   "Jetties, basins, pontoons, roads, buildings, buoys and lights."
+  ],
+  [
+   "Sentinel-2",
+   "Colour of the land and sea, from clear days."
+  ],
+  [
+   "EA LIDAR",
+   "One-metre heights, used for the shading and shadows."
+  ],
+  [
+   "Harbour directions",
+   "King’s Harbour Master: channels, closed channel, exclusion zones, passing and jetty codes."
+  ],
+  [
+   "Solent Handbook",
+   "Small boat channel, speed limit and marinas."
+  ]
+ ],
+ "footer": "Only warship movement rules that the harbour authority publishes for all mariners are used here.",
+ "plan": {
+  "lines": [
+   [
+    [
+     -800,
+     -1250
+    ],
+    [
+     -330,
+     -1000
+    ],
+    [
+     -360,
+     -500
+    ],
+    [
+     -470,
+     -100
+    ],
+    [
+     -900,
+     300
+    ],
+    [
+     -620,
+     1250
+    ],
+    [
+     -700,
+     1900
+    ]
+   ],
+   [
+    [
+     700,
+     -1500
+    ],
+    [
+     90,
+     -1120
+    ],
+    [
+     60,
+     -780
+    ],
+    [
+     130,
+     -500
+    ],
+    [
+     -60,
+     -300
+    ],
+    [
+     -105,
+     0
+    ],
+    [
+     -110,
+     780
+    ],
+    [
+     120,
+     800
+    ],
+    [
+     180,
+     1000
+    ],
+    [
+     330,
+     1090
+    ],
+    [
+     960,
+     980
+    ],
+    [
+     1240,
+     960
+    ],
+    [
+     1340,
+     1100
+    ],
+    [
+     1230,
+     1400
+    ]
+   ]
+  ],
+  "berths": [
+   [
+    1196,
+    1230,
+    251
+   ],
+   [
+    1048,
+    1312,
+    259
+   ]
+  ],
+  "names": [
+   [
+    -800,
+    -600,
+    "GOSPORT"
+   ],
+   [
+    900,
+    200,
+    "NAVAL BASE"
+   ]
+  ]
+ }
+}

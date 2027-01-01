@@ -6,25 +6,26 @@ function berthClear(o){ if (o.leg === 'DEP') return S.t + (o.clr.letgo ? 240 : 4
   if (q && q.k !== 'ferry' && ['docked', 'work'].includes(q.st)) t = Math.max(t, S.t + (1 - q.done)*Math.max(1800, (o.dep - o.arr - 2700)*.82)/(q.k === 'cruise' ? 1 : .55 + (q.gangs || .3)*.45) + (q.stop ? 5400 : 0)); return t + 480; }
 // ── a ship whose berth is not ready: how long, and the ways out ──
 function berthHelp(v){
-  if (!v.visit || v.leg !== 'ARR' || v.passed || v.kind === 'yacht' || v.clr.enter) return null; const o = occupant(v), out = S.out[v.berth] > S.t; if (!o && !out) return null;
+  if (!v.visit || v.leg !== 'ARR' || v.passed || v.kind === 'yacht' || v.clr.enter || S.shut && S.shut.id === v.id) return null; const o = occupant(v), out = S.out[v.berth] > S.t; if (!o && !out) return null;
   const at = v.st === 'ANCHORED' || v.m.v < .5 ? S.t + 900 : etaBerth(v), free = Math.max(o ? berthClear(o) : 0, out ? S.out[v.berth] : 0), wait = Math.round((free - at)/60); if (wait < 12) return null;
   const alt = freeBerth(v.visit, v.berth), a = wait > 35 && !v.small && v.st !== 'ANCHORED' && !v.anch ? bestAnchorage(v) : null;
   return { o, out, wait, free, alt, anch: a, why: out ? `${bName(berthOf(v.berth))} is out of service until about ${hm(free)}.` : `${o.n} is on ${bName(berthOf(v.berth))} until about ${hm(free)}.` }; }
 // a visiting ship at anchor asks to come in again when there is a berth for it
 function anchoredVisit(v){
-  if (S.t - v.ancAt < 600 || v.need) return; const near = Math.max(900, legGuess(v)), o = occupant(v), busy = o && berthClear(o) > S.t + near || S.out[v.berth] > S.t + near;
+  if (S.t - v.ancAt < 600 || v.need || S.shut || closingFor(v) && closingFor(v).t - S.t < legGuess(v) + 900 || v.kind === 'naval' && (v.arr - legGuess(v) - 1500 > S.t || v.mv && navalStops(v.mv, S.t).some(x => x[0] === 'wind'))) return; const near = Math.max(900, legGuess(v)), o = occupant(v), busy = o && berthClear(o) > S.t + near || S.out[v.berth] > S.t + near;
   if (busy) { const b = freeBerth(v.visit, v.berth); if (!b) return; v.visit.berth = v.berth = b; v.ent = berthOf(b).ent; }
   if (need(v, 'WEIGH', v.freq, `${bName(berthOf(v.berth))} is ready for it`)) ship(v, `${v.n}, at anchor, ${Math.round((S.t - v.ancAt)/60)} minutes. Request to weigh and proceed to ${bName(berthOf(v.berth))}.`); }
 const legGuess = v => dist(pos(v), PORT.entrances[v.ent].mid)/(v.T.vs*KN*.7);
 // ── what stops a call being answered, when it is not the player's doing ──
-const inWay = v => usingEnt(v.ent, v.leg === 'DEP' ? 'out' : 'in') && usingEnt(v.ent, v.leg === 'DEP' ? 'in' : 'out').find(o => o !== v && !o.small);
+const inWay = v => usingEnt(v.ent, v.leg === 'DEP' ? 'out' : 'in') && usingEnt(v.ent, v.leg === 'DEP' ? 'in' : 'out').find(o => o !== v && !o.small && meets(v, o));
 function blocked(v){
   const k = v.need.k; if (['ENTER', 'SAIL'].includes(k) && v.visit && v.st !== 'ANCHORED') { const q = berthStop(v); if (q && !(k === 'ENTER' && S.out[v.berth] > S.t)) return q[0].toLowerCase() + q.slice(1).replace(/\.$/, ''); } if (k === 'SAIL' || k === 'EXIT') { if (S.shutDest[v.to] > S.t) return `${routeN(v.to)} is closed until ${hm(S.shutDest[v.to])}`; }
+  if (['ENTER', 'SAIL', 'EXIT'].includes(k) && S.shut && S.shut.id !== v.id) return `the channel is closed for ${S.shut.n}`; if (k[0] === 'N' && k !== 'NOPEN') return navalBlock(v);
   if (k === 'ENTER' && v.visit) { const o = occupant(v); if (o) return o.leg === 'DEP' && o.need ? null : `waiting for ${o.n} to leave ${bName(berthOf(v.berth))}`; if (S.wx.kn > 52) return 'too much wind to enter'; }
   if (['ENTER', 'SAIL', 'EXIT'].includes(k)) { const o = inWay(v); if (o) return `after ${o.n} clears the ${entN(v.ent)}`; if (v.pilotReq && v.pilot !== 'on') return 'the pilot is on the way'; if (!v.small && v.tugs.length < tugsNeeded(v) && S.craft.filter(freeTug).length < tugsNeeded(v) - v.tugs.length) return 'no tug is free yet'; }
   return null; }
 // ── what to do first: a number for each call and the reason ──
-const BASE = { NUC: 200, INTRUDE: 170, WARN: 160, ANCHOR: 70, ENTER: 45, PLAN: 40, SAIL: 42, EXIT: 48, TRANSFER: 34, REPORT: 26, OUTCALL: 22, HANDOVER: 24, WEIGH: 28, RAMP: 44, UNLOAD: 44, LOAD: 44, CLOSE: 46 };
+const BASE = { NUC: 200, INTRUDE: 170, WARN: 160, ANCHOR: 70, ENTER: 45, PLAN: 40, SAIL: 42, EXIT: 48, TRANSFER: 34, REPORT: 26, OUTCALL: 22, HANDOVER: 24, WEIGH: 28, RAMP: 44, UNLOAD: 44, LOAD: 44, CLOSE: 46, NPLAN: 40, NSHUT: 62, NOPEN: 64, NMOVE: 50 };
 function urgency(v){
   const n = v.need, k = n.k; let p = BASE[k] || 30, why = ''; const b = blocked(v); if (b) return { p: 5 + (n.w || 0)/600, why: b, wait: true };
   if (k === 'NUC') return { p, why: 'drifting: send a tug' }; if (k === 'WARN' || k === 'INTRUDE') return { p, why: 'danger to other ships' };
@@ -37,7 +38,7 @@ function urgency(v){
   return { p, why }; }
 // ── calling again ──
 const URG = ['NUC', 'WARN', 'INTRUDE'], STEPS = [1, 2.1, 3.4, 5, 7, 9.5, 12.5], COST = [1, 3, 5, 5, 5, 5, 5];
-const AGAIN = { PLAN: 'still waiting for our plan', ENTER: 'request to enter, please', SAIL: 'still ready to sail', EXIT: 'waiting to leave the harbour', ANCHOR: 'we still need an anchorage', WEIGH: 'request to weigh anchor', NUC: 'we are still drifting, we need a tug now', HANDOVER: 'clear of the port, may we change channel', RAMP: 'waiting for the ramp', UNLOAD: 'ramp is down, ready to unload', LOAD: 'empty, ready to load', CLOSE: 'ready to close up' };
+const AGAIN = { PLAN: 'still waiting for our plan', ENTER: 'request to enter, please', SAIL: 'still ready to sail', EXIT: 'waiting to leave the harbour', ANCHOR: 'we still need an anchorage', WEIGH: 'request to weigh anchor', NUC: 'we are still drifting, we need a tug now', HANDOVER: 'clear of the port, may we change channel', RAMP: 'waiting for the ramp', UNLOAD: 'ramp is down, ready to unload', LOAD: 'empty, ready to load', CLOSE: 'ready to close up', NPLAN: 'request approval for our move', NSHUT: 'ready for the channel to be closed', NOPEN: 'we are clear, the channel can be opened', NMOVE: 'request to start our move' };
 function chaseStep(){      // every ten seconds
   if (S.opt.lesson) return;
   for (const v of S.ships) { if (v.st === 'ANCHORED' && v.visit) anchoredVisit(v);
@@ -46,12 +47,12 @@ function chaseStep(){      // every ten seconds
     if (URG.includes(n.k) && n.k !== 'NUC') note(`${v.n} still needs a warning.`, 'bad', v); else ship(v, `${who}, ${v.n}${i ? `, calling for the ${['third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth'][i - 1]} time` : ', calling again'}: ${AGAIN[n.k] || n.label.toLowerCase()}.${i >= 2 && v.visit ? ' The company is asking why we are waiting.' : ''}`, i ? 'again' : 'ship');
     if (i >= 2 && v.small && !v.shel && v.leg === 'ARR' && n.k === 'ENTER') giveUp(v); }
 }
-function giveUp(v){ ship(v, `No answer from Dover. ${v.n} is going on to Ramsgate.`.replace('Dover', PORT.name)); v.need = null; v.leg = 'DEP'; v.passed = S.t; v.st = 'OUT'; S.st.gone.push(v.n); const t = track([pos(v), off(pos(v), v.m.h + 120, 300), [4200, -3800], [9000, -1500]], 60); t.stop = false; v.legs = [t]; v.gates = []; v.m.i = 0; v.m.s = 0; }
+function giveUp(v){ ship(v, `No answer from ${PORT.name}. ${v.n} is going on to ${PORT.giveUp.n}.`); v.need = null; v.leg = 'DEP'; v.passed = S.t; v.st = 'OUT'; S.st.gone.push(v.n); const t = track([pos(v), off(pos(v), v.m.h + 120, 300), ...PORT.giveUp.way], 60); t.stop = false; v.legs = [t]; v.gates = []; v.m.i = 0; v.m.s = 0; }
 CMD.STANDBY = v => { const n = v.need; if (!n) return [false, `${v.n} has not asked for anything.`]; if (URG.includes(n.k) || v.st === 'ANCHORED' && n.k === 'ANCHOR') return [false, 'This cannot wait.']; if ((n.sbn || 0) >= 2) return [false, `${v.n} has stood by twice already. It needs an answer.`]; n.sbn = (n.sbn || 0) + 1; n.sb = S.t + 600; ctl(n.pos === 'TM' ? 'PC' : n.pos, `${short(v)}, stand by. I will call you back.`, v); ship(v, 'Standing by.'); return [true]; };
 // ── length, targets and the report ──
 function watchInit(opt){
   S.st = { n: 0, w: 0, chase: 0, cost: 0, gone: [] }; S.best = []; S.sailed = []; S.near = {}; S.end = opt.len ? S.t + opt.len : 0; S.t00 = S.t; S.tg = null; if (!opt.len || opt.lesson) return;
-  const f = { gale: .6, ne: .7, fog: .6 }[S.wx0.id] || .85, small = S.wx.kn < 20 && S.wx.vis > 1500 && sunAlt() > 3 && PORT.marina && opt.level !== 'ferries' ? Math.round(opt.len/3600*2.5) : 0, e = S.end, c = S.visits.reduce((n, v) => n + (v.arr > S.t && v.arr < e - 300) + (v.st !== 'gone' && v.dep > S.t - 60 && v.dep < e - 300), 0);
+  const f = { gale: .6, ne: .7, fog: .6 }[S.wx0.id] || .85, small = S.wx.kn < 20 && S.wx.vis > 1500 && sunAlt() > 3 && MARS.length && opt.level !== 'ferries' ? Math.round(opt.len/3600*2.5) : 0, e = S.end, c = S.visits.reduce((n, v) => n + (v.arr > S.t && v.arr < e - 300) + (v.st !== 'gone' && v.dep > S.t - 60 && v.dep < e - 300), 0);
   S.tg = { mov: Math.max(2, Math.round(c*f) + small), late: { gale: 20, ne: 15, fog: 20 }[S.wx0.id] || 7, chase: Math.max(2, Math.round(opt.len/3600*1.5)) }; }
 function lateness(){ const w = S.ships.filter(v => v.visit && v.leg === 'DEP' && !v.passed).map(v => ({ n: v.n, to: v.to, late: Math.max(0, Math.round((S.t - v.dep)/60 - 9)), still: true })).filter(x => x.late > 0), L = [...S.sailed, ...w]; return { L, avg: L.length ? L.reduce((a, x) => a + x.late, 0)/L.length : 0 }; }
 function targets(){ const T = S.tg; if (!T) return []; const l = lateness(), a = Math.round(l.avg);

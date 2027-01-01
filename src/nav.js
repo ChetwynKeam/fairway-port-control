@@ -49,7 +49,7 @@ function stepMotion(v, m, legs, gates, dt, slow){
   let hd = leg.dir < 0 ? h + 180 : h;
   if (leg.dir > 0 && !v.small) {       // crab into the stream and the wind
     const [cr, cd] = streamAt(x, y), a = Math.sin((cd - h)*D2R)*cr*KN, lee = (S.wx ? Math.sin((S.wx.dir + 180 - h)*D2R)*(S.wx.kn/40)**2*(v.T.sail || 1)*1.1 : 0);
-    hd = h - Math.asin(clamp((a + lee)/Math.max(m.v, 3), -.42, .42))*R2D*clamp(m.v/2, 0, 1);
+    hd = h - Math.asin(clamp((a + lee)/Math.max(m.v, 3), -.42, .42))*R2D*clamp(m.v/2, 0, 1)*(leg.still ? clamp((m.s - leg.still)/150, 0, 1) : 1);
   }
   m.h = norm(m.h + clamp(angDiff(m.h, hd), -rot*1.6*dt, rot*1.6*dt));
   if (m.s >= leg.L - .3) { m.i++; m.s = 0; if (!legs[m.i] || legs[m.i].k !== 'track') m.v = Math.min(m.v, .2); }

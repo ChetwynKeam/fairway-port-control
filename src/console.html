@@ -30,11 +30,11 @@
 <div id="lay"><button data-layer="sat">Satellite</button><button data-layer="map">Map</button><button data-layer="radar">Radar</button><button data-do="labels">Labels</button><button data-do="trail">Past tracks</button><button data-do="lanes">Traffic lanes</button><button data-do="stream">Tidal stream</button><button data-do="sound">Sound on</button></div>
 <main id="sheet">
   <button id="grab" aria-label="Drag to resize the panel, tap to hide or show it"></button>
-  <nav id="tabs"><button data-tab="ship">Ship</button><button data-tab="berths">Berths</button><button data-tab="terminal">Terminal</button><button data-tab="tide">Tide</button><button data-tab="radio">Radio</button></nav>
+  <nav id="tabs"><button data-tab="ship">Ship</button><button data-tab="berths">Berths</button><button data-tab="naval" hidden>Naval</button><button data-tab="terminal">Terminal</button><button data-tab="tide">Tide</button><button data-tab="radio">Radio</button></nav>
   <div id="panel"></div>
 </main>
-<footer id="radio"><div id="lines" aria-live="polite"></div><form id="cf"><input id="cmd" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Type an order: DUNE speed 12" aria-label="Order"><button type="button" id="mic" hidden>Speak</button><button>Send</button></form></footer>
-<nav id="dock"><button data-tab="ships">Ships<i id="badge" hidden></i></button><button data-tab="ship">Ship</button><button data-tab="berths">Berths</button><button data-tab="terminal">Terminal</button><button data-tab="tide">Tide</button><button data-tab="radio">Radio</button></nav>
+<footer id="radio"><div id="lines" aria-live="polite"></div><form id="cf"><input id="cmd" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Type an order: {{EX}} speed 12" aria-label="Order"><button type="button" id="mic" hidden>Speak</button><button>Send</button></form></footer>
+<nav id="dock"><button data-tab="ships">Ships<i id="badge" hidden></i></button><button data-tab="ship">Ship</button><button data-tab="berths">Berths</button><button data-tab="naval" hidden>Naval</button><button data-tab="terminal">Terminal</button><button data-tab="tide">Tide</button><button data-tab="radio">Radio</button></nav>
 <div id="rp" hidden></div>
 <small id="credit"></small>
 <div id="toasts" role="status"></div>

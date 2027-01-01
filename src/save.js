@@ -1,7 +1,7 @@
 // ═════════════════════════ saving a watch: the whole port as text, and back ═════════════════════════
 // Objects met twice go in a table, so links survive. Things from the port's own data are kept as a path to them, not copied.
 // Change SAVEV whenever the engine's state changes shape: an old save is then left alone rather than misread.
-const SAVEV = 2;
+const SAVEV = 3;
 let KNOWN = null; function known(){ if (KNOWN) return KNOWN; const m = new Map(), at = {}, walk = (o, p) => { if (!o || typeof o !== 'object' || m.has(o)) return; m.set(o, p); at[p] = o; for (const k in o) walk(o[k], p + '/' + k); }; walk(PORT, 'P'); walk(ROADS, 'R'); return KNOWN = { m, at }; }
 function pack(){
   const { m } = known(), rt = new Map([...ROUTES].map(([k, r]) => [r, k])), cnt = new Map(), id = new Map(), tab = [];
