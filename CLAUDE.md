@@ -10,7 +10,7 @@ Rules that apply to every port, existing and future.
 - Loading, unloading and road traffic in the port are part of the game. The AI can run any position.
 
 - The website looks and is laid out like Clearway's: real pages for home, ports, each port, tutorial, career and credits, light by default.
-- Every ship shows its past track. Breakwaters and piers show at every zoom.
+- Every ship shows its past track. Past tracks and the way ahead look like Clearway's: seven small squares behind each ship, a solid shaded track (by speed) for the selected one, and a moving dashed green line ahead of it with a dot and a label at the end. Breakwaters and piers show at every zoom.
 - Entrance signals follow the clearances, and Port Control can also set them by hand. Everything that lets a ship through must ask `S.ent[e].mode`.
 - Boats and ferries stay on the map: the marina is fairly full, boats leave their own berth and come home to it, and ferries lie at the far port between visits. Nothing just appears or vanishes in sight.
 - Ramps are drawn and move: the linkspan lowers on to the ship, and vehicles use it.
