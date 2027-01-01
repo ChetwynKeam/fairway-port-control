@@ -1,10 +1,10 @@
 // ═════════════════════════ logbook: shared by the console and the site's Career page ═════════════════════════
 const store = { get(k, d){ try { const v = localStorage.getItem('fairway.' + k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }, set(k, v){ try { localStorage.setItem('fairway.' + k, JSON.stringify(v)); } catch (e) { } } };
-const LESSON_IDS = ['arrive', 'sail', 'cross', 'route', 'cruise', 'shelter', 'terminal'];
+const LESSON_IDS = ['arrive', 'sail', 'cross', 'route', 'cruise', 'shelter', 'terminal', 'gale', 'closed', 'rush', 'overboard', 'smallboat', 'jobs', 'radar'];
 const BADGES = [      // name, how, test(log, lessons done)
-  ['First watch', 'Finish one watch', L => L.length > 0], ['Academy', 'All seven exercises', (L, d) => LESSON_IDS.every(l => d[l])],
+  ['First watch', 'Finish one watch', L => L.length > 0], ['Academy', 'Every exercise', (L, d) => LESSON_IDS.every(l => d[l])],
   ['Gale hand', 'Ten movements in a gale', L => L.some(l => l.w === 'gale' && l.mov >= 10)], ['Fog signal', 'Ten movements in fog', L => L.some(l => l.w === 'fog' && l.mov >= 10)],
-  ['Safe haven', 'Shelter five ships in a watch', L => L.some(l => l.shel >= 5)], ['Clean sheet', 'Twenty movements, no incident', L => L.some(l => l.mov >= 20 && !l.inc)], ['Full marks', 'Meet all four targets in a watch', L => L.some(l => l.tg === 4)]];
+  ['Safe haven', 'Shelter five ships in a watch', L => L.some(l => l.shel >= 5)], ['Clean sheet', 'Twenty movements, no incident', L => L.some(l => l.mov >= 20 && !l.inc)], ['Full marks', 'Meet all four targets in a watch', L => L.some(l => l.tg === 4)], ['Rescuer', 'Bring people in danger ashore', L => L.some(l => l.res > 0)], ['Night owl', 'Ten movements on a radar watch', L => L.some(l => l.radar && l.mov >= 10)]];
 const q = s => document.querySelector(s), esc = s => String(s).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
 const tick = () => { const c = q('#utc'); if (c) c.textContent = 'UTC ' + new Date().toISOString().slice(11, 16) + 'Z'; }; tick(); setInterval(tick, 5000);
 const DONE = store.get('lessons', {}); for (const a of document.querySelectorAll('[data-lesson]')) if (DONE[a.dataset.lesson]) { const g = a.querySelector('.go'); g.textContent = 'Done. Play it again ›'; g.classList.add('done'); }

@@ -20,6 +20,11 @@ The microphone for spoken orders works there (Chrome, Edge or Safari).
 | `src/sim.js` | ships, the day's visits, berths, clearances (`CMD`), signals, pilot, tugs, shelter and anchors, collision guard |
 | `src/terminal.js` | lorries and cars on the mapped one-way roads, booths, lanes, ramps, loading, cargo, passengers |
 | `src/ai.js` | the AI at each position (it uses the same commands), surprises and weather |
+| `src/watch.js` | the watch as a game: ships that call again, which call is most urgent, berth trouble, targets |
+| `src/harbour.js` | emergencies and harbour jobs (`S.jobs`, orders in `JOBACT`), and the position record for the replay |
+| `src/marina.js` | moored boats that go out and come home, and where ferries are between visits |
+| `src/save.js` | a watch as text and back (`pack`, `unpack`) |
+| `src/detail.js`, `src/replay.js` | moored boats, linkspans and emergencies on the chart; the replay |
 | `src/phrase.js`, `src/radio.js` | typed and spoken orders, voices and sounds |
 | `src/view.js`, `src/ui.js` | chart (satellite, map, radar), panels, passage and berth planners |
 | `src/academy.js` | guided exercises |
@@ -38,6 +43,9 @@ The microphone for spoken orders works there (Chrome, Edge or Safari).
 
 ## Tests
 - `test/all.sh`, `test/days.sh`, `test/more.sh <seed>`: the AI runs the port for hours in every weather. No contacts, nothing stuck, nothing aground.
+- `node test/jobs.cjs [kind ...]`: every emergency and harbour job run to its end by the AI, by a player, and ignored.
+- `node test/save.cjs`: a saved watch, opened again, goes on exactly as the one that never stopped.
+- `node test/watch.cjs`: calling again, standing by, targets and berth help.
 - `node test/lessons.cjs`: every exercise played through by its own commands, and typed orders.
 - `node test/tugs.cjs move`: the extra tugs for a gale come, work and go. `node test/tugs.cjs <extra tugs> <seed> <start hour> <level>` shows how long ships wait.
 - `node test/signals.cjs`: entrance signals set by hand.
@@ -53,7 +61,7 @@ The microphone for spoken orders works there (Chrome, Edge or Safari).
 
 ## What is real and what is not
 From published sources: harbour layout, buoys, lights and lanes (OpenStreetMap), VHF channels, three-light entry signals, asking leave before entering or leaving, the one-mile limit, ferries berthing stern to.
-Representative: timetable, loads, berth depths, wind limits, tug use, tide heights to about a few decimetres, anchorage positions. Invented: names of cruise, cargo, passing and small craft, and of the two gale tugs. No live ship positions.
+Representative: timetable, loads, berth depths, wind limits, tug use, tide heights to about a few decimetres, anchorage positions. Invented: names of cruise, cargo, passing and small craft, and of the gale tugs, fuel barge and dredger. All emergencies, and where the rescue and work boats lie, are made up. No live ship positions.
 
 Reading: [Dover Port Control](https://www.noonsite.com/business/dover-port-control/), [Dover marina and harbour notes](https://www.visitmyharbour.com/harbours/channel-east/dover-marina/), MAIB report on *Pride of Provence* (2003), [cruise berths](https://www.cruiseeurope.com/port-information/dover).
 

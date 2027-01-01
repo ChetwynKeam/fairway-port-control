@@ -19,7 +19,7 @@ const legGuess = v => dist(pos(v), PORT.entrances[v.ent].mid)/(v.T.vs*KN*.7);
 // ── what stops a call being answered, when it is not the player's doing ──
 const inWay = v => usingEnt(v.ent, v.leg === 'DEP' ? 'out' : 'in') && usingEnt(v.ent, v.leg === 'DEP' ? 'in' : 'out').find(o => o !== v && !o.small);
 function blocked(v){
-  const k = v.need.k; if (k === 'SAIL' || k === 'EXIT') { if (S.shutDest[v.to] > S.t) return `${routeN(v.to)} is closed until ${hm(S.shutDest[v.to])}`; }
+  const k = v.need.k; if (['ENTER', 'SAIL'].includes(k) && v.visit && v.st !== 'ANCHORED') { const q = berthStop(v); if (q && !(k === 'ENTER' && S.out[v.berth] > S.t)) return q[0].toLowerCase() + q.slice(1).replace(/\.$/, ''); } if (k === 'SAIL' || k === 'EXIT') { if (S.shutDest[v.to] > S.t) return `${routeN(v.to)} is closed until ${hm(S.shutDest[v.to])}`; }
   if (k === 'ENTER' && v.visit) { const o = occupant(v); if (o) return o.leg === 'DEP' && o.need ? null : `waiting for ${o.n} to leave ${bName(berthOf(v.berth))}`; if (S.wx.kn > 52) return 'too much wind to enter'; }
   if (['ENTER', 'SAIL', 'EXIT'].includes(k)) { const o = inWay(v); if (o) return `after ${o.n} clears the ${entN(v.ent)}`; if (v.pilotReq && v.pilot !== 'on') return 'the pilot is on the way'; if (!v.small && v.tugs.length < tugsNeeded(v) && S.craft.filter(freeTug).length < tugsNeeded(v) - v.tugs.length) return 'no tug is free yet'; }
   return null; }
@@ -32,7 +32,7 @@ function urgency(v){
   if ((k === 'ENTER' || k === 'PLAN') && moving(v) && v.m.v > 1) { const g = v.gates.find(g => !g.open && g.leg === v.m.i && g.s > v.m.s); if (g) { const t = (g.s - v.m.s)/v.m.v/60; if (t < 12) { p += 30 - t*2; why = t < 1.5 ? 'stopping now' : `has to stop in ${Math.round(t)} min`; } } }
   if (k === 'SAIL' || k === 'EXIT') { const w = !v.small && S.ships.find(s => s !== v && s.visit && s.leg === 'ARR' && !s.passed && s.berth === v.berth && (etaEnt(s) || S.t) < S.t + 1800), l = Math.round((S.t - v.dep)/60); if (!v.small && l > 0) { p += Math.min(25, l); why = `${l} min late`; } if (w) { p += 28; why = `frees ${bName(berthOf(v.berth))} for ${w.n}`; } if (k === 'EXIT' && !why) why = 'waiting inside the entrance'; }
   if (['RAMP', 'UNLOAD', 'LOAD', 'CLOSE'].includes(k) && v.dep) { const l = (v.dep - S.t)/60; if (l < 40) { p += Math.min(30, 40 - l); why = l < 0 ? `${Math.round(-l)} min late` : `sails in ${Math.round(l)} min`; } }
-  if (v.med) { p += 60; why = 'medical emergency on board'; }
+  if (v.fire) { p += 75; why = 'on fire: bring it straight in'; } if (v.med) { p += 60; why = 'medical emergency on board'; }
   const c = n.n || 0; p += c*14 + Math.min(18, (n.w || 0)/60); if (!why) why = c ? `has called ${c + 1} times` : (n.w || 0) > 120 ? `waiting ${Math.round(n.w/60)} min` : ''; if (n.sb > S.t) { p -= 30; why = `standing by until ${hm(n.sb)}`; } if (v.small && k !== 'ANCHOR') p -= 12;
   return { p, why }; }
 // ── calling again ──
@@ -59,3 +59,4 @@ function targets(){ const T = S.tg; if (!T) return []; const l = lateness(), a =
 // decisions worth a mention in the report: kept with a weight
 function good(text, w, v){ if (S.opt && !S.opt.lesson) S.best.push({ t: S.t, text, w, v: v && v.n }); }
 function answered(v){ const n = v.need; S.st.n++; S.st.w += n.w || 0; const s = S.t - n.t; if (n.k === 'NUC' && s < 120) good(`Sent a tug to ${v.n} within ${Math.max(1, Math.ceil(s/60))} min of its engine failure`, 9, v); if ((n.k === 'WARN' || n.k === 'INTRUDE') && s < 120) good(`Warned ${v.n} off before it got close to anyone`, 8, v); }
+CMD.IDENT = v => { if (!v.small || v.known) return [false, `${v.n} is known already.`]; v.known = true; ctl('PC', `Small craft ${nmTo(v).toFixed(1)} miles ${compass(brg(PORT.centre, pos(v)))} of ${PORT.name}, this is ${PORT.channels.PC[0]} on Channel 16. What is your name, and where are you going?`, v); ship(v, `${v.n}, ${Math.round(v.T.loa)} metre ${v.kind === 'fishing' ? 'fishing boat' : 'yacht'}, ${v.leg === 'DEP' ? 'outbound' : 'for the marina'}.`); if (S.opt.radar) S.score.pts += 1; return [true]; };

@@ -31,13 +31,16 @@ const PORT = {
     { id: 'CT2', n: 'Cruise Terminal 2', k: 'cruise', face: [-572, -885], nrm: 2.6, hdg: 92.6, sw: [[-225, -625], [-335, -785]], loa: 330, depth: 10.5, ent: 'W' },
     { id: 'WD4', n: 'Cargo east face', k: 'cargo', face: [-614, -393], nrm: 59, hdg: 149, sw: [[-400, -330]], loa: 240, depth: 10, ent: 'W' },
     { id: 'WD5', n: 'Cargo west face', k: 'cargo', face: [-873, -497], nrm: 127, hdg: 37, sw: [[-735, -622]], loa: 150, depth: 9, ent: 'W' }],
+  coastguard: 'Dover Coastguard', fire: 'Kent Fire and Rescue',
   craft: {      // harbour craft and where they lie
     tugs: [{ n: 'DHB Doughty', x: -585, y: -226, h: 60 }, { n: 'DHB Dauntless', x: -612, y: -242, h: 60 }],
     // tugs brought in for a gale (invented names): in at this wind, away again below the second, from and to this point at sea
     gale: { at: [33, 27], sea: [3600, -2300], tugs: [{ n: 'Kent Guardian', x: -578, y: -239, h: 60 }, { n: 'Channel Warden', x: -605, y: -255, h: 60 }] },
-    via: [[-300, 20], [-420, -170], [-250, -380], [-430, -620], [-700, -680], [200, 0], [450, 250], [700, 420], [800, 150], [520, -250], [1500, -150], [1300, -700], [700, -900], [200, -1100], [-500, -1250], [1900, 900]],      // open water, for small craft finding their way
+    via: [[-300, 20], [-420, -170], [-250, -380], [-430, -620], [-700, -680], [200, 0], [450, 250], [700, 420], [800, 150], [520, -250], [1500, -150], [1300, -700], [700, -900], [200, -1100], [-500, -1250], [1900, 900], [3600, 300], [6000, 900], [8300, 3000], [8400, 6000], [-2200, -2500], [-4200, -3600]],      // open water, for small craft finding their way
+    // rescue and work boats (names and where they lie are representative)
+    lifeboat: { n: 'Dover lifeboat', x: -522, y: -193, h: 60 }, rescue: { n: 'Coastguard rescue ship', x: 340, y: -522, h: 59 }, barge: { n: 'Fuel barge Medway', x: 420, y: -474, h: 59 }, dredger: { n: 'Dredger Sandgate', x: 500, y: -426, h: 59 },
     pilot: { n: 'DHB Diligent', x: -636, y: -258, h: 60 }, patrol: { n: 'Harbour patrol', x: -553, y: -207, h: 60 }, lines: 3 },
-  marina: { track: [[-25, -924], [-251, -503], [-512, -95], [-540, -69], [-565, -82], [-600, -141], [-632, -177], [-690, -195]], ent: 'W',
+  marina: { track: [[-25, -924], [-251, -503], [-512, -95], [-540, -69], [-565, -82], [-600, -141], [-632, -177], [-658, -194], [-690, -202]], ent: 'W',
     fairway: [[-728, -176], [-757, -163], [-817, -143], [-868, -125], [-918, -108], [-967, -91], [-1010, -77], [-1052, -64], [-1088, -52]],      // past the pontoon ends
     pontoons: [[[-787, -269], [-757, -180]], [[-851, -262], [-817, -160]], [[-898, -242], [-866, -143]], [[-949, -223], [-917, -126]], [[-995, -199], [-966, -109]], [[-1036, -173], [-1010, -95]], [[-1073, -143], [-1052, -80]], [[-1103, -115], [-1087, -69]]],
     bay: [-4200, -6200, 2200, -2100] },

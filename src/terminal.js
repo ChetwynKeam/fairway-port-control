@@ -47,7 +47,7 @@ function termStep(dt){
     else if (x.st === 'toS') { drive(x, x.path.L + 30, dt); if (x.s >= x.path.L - 1) { x.gone = true; const q = x.vis.tm; q.way--; q[x.k === 'H' ? 'onH' : 'onC']++; TM.on++; } }
     else if (x.st === 'off') { drive(x, x.path.L + 30, dt); if (x.s >= x.path.L - 1) { x.gone = true; TM.off++; } } }
   if (S.tick % 5 < dt) TM.veh = TM.veh.filter(x => !x.gone);
-  for (const v of S.ships) if (v.st === 'ALONGSIDE' && v.visit && v.leg === 'ARR') shipSide(v, dt);
+  for (const v of S.ships) if (v.st === 'ALONGSIDE' && v.visit && v.leg === 'ARR' && !v.adrift) shipSide(v, dt);
 }
 function enterPort(x){ const src = ROADS.in[rand() < (x.k === 'H' ? .8 : .6) ? 0 : ROADS.in.length - 1]; TM.veh.push(x); x.st = 'qB'; joinQ(x, TM.border, src); }
 function shipSide(v, dt){
