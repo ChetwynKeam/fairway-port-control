@@ -3,6 +3,7 @@ const NEXT = { REPORT: ['ACK', 'Identify and inform'], TRANSFER: ['PORT', 'Hand 
 function bestAnchorage(v){ let b = null; for (const a of PORT.anchorages) { if (v.T.loa > a.max || (a.in && !v.small) || (!a.in && v.small)) continue; for (let i = 0; i < a.at.length; i++) if (!anchUsed(a, i, v)) { const s = dist(pos(v), a.at[i]) + (sheltered(a) ? 0 : 1e6); if (!b || s < b.s) b = { s, id: a.id + (i + 1) }; break; } } return b && b.id; }
 function aiStep(dt){
   if (S.tick % 4 >= dt) return;
+  if (S.seat.PC === 'ai') for (const e in S.ent) if (S.ent[e].mode !== 'auto') setSignal(e, 'auto');
   const L = S.ships.filter(v => v.need && S.seat[v.need.pos] === 'ai' && S.t - v.need.t > 14 && S.t > (v.aiT || 0)).sort((a, b) => a.need.t - b.need.t);
   for (const v of L) { const k = v.need.k; let r; v.aiT = S.t + 24;
     if (k === 'PLAN') { if (v.held) continue; r = command(v, 'PLAN'); if (!r[0]) { v.ask = null; const b = freeBerth(v.visit, v.berth); if (b) { command(v, 'BERTH', b); r = command(v, 'PLAN'); } v.ask = null; } }

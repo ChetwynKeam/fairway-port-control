@@ -1,16 +1,82 @@
-"""Assemble Fairway from src/ into docs/: one page for each port, sharing one engine, and the front page that lists them.
-A new port needs: src/ports/<id>.js (its profile), src/ports/<id>.geo.js and docs/<id>/tiles (made by tools/), and a line in PORTS."""
-import pathlib, sys
-root = pathlib.Path(__file__).parent; src = root/'src'; out = root/'docs'
+"""Assemble Fairway from src/ into docs/: the site (home, ports, tutorial, career, credits), and for each port a briefing page and the
+simulator under play/. A new port needs: src/ports/<id>.js (its profile), <id>.geo.js and docs/<id>/tiles (made by tools/), <id>.site.json
+(its page), docs/shots/<id>-*.jpg (tools/shots.cjs) and a line in PORTS."""
+import json, math, pathlib, re, sys
+root = pathlib.Path(__file__).parent; src = root/'src'; out = root/'docs'; SITE = 'https://chetwynkeam.github.io/fairway-port-control/'
 PORTS = {'dover': dict(title='Dover port control', name='Dover', desc='A port control simulator for the Port of Dover. You clear ferries, cargo ships, cruise ships and yachts in and out, plan their tracks and berths, turn them round at the terminal and find anchorages in a gale, on a satellite or street map chart. A harbour master or vessel traffic game.')}
-ENGINE = ['core', 'nav', 'sim', 'terminal', 'ai', 'phrase', 'radio', 'view', 'academy', 'ui']
+ENGINE = ['core', 'nav', 'sim', 'terminal', 'ai', 'phrase', 'radio', 'view', 'academy', 'career', 'ui']
 r = lambda p: (src/p).read_text(encoding='utf-8')
-def page(pid, meta, tiles='tiles/', home='../index.html', size=512):
+def w(p, t): p = out/p; p.parent.mkdir(parents=True, exist_ok=True); p.write_text(t, encoding='utf-8')
+# ── the simulator
+def console(pid, meta, tiles='../tiles/', home='../', size=512):
     js = '\n'.join([r(f'ports/{pid}.geo.js'), r(f'ports/{pid}.js')] + [r(f'{m}.js') for m in ENGINE]).replace('</script', '<\\/script')
-    return r('console.html').replace('{{TILES}}', tiles).replace('{{HOME}}', home).replace('{{TSIZE}}', str(size)).replace('{{TITLE}}', meta['title']).replace('{{NAME}}', meta['name']).replace('{{DESC}}', meta['desc']).replace('{{CSS}}', r('styles.css')).replace('{{JS}}', js)
+    for k, v in dict(EXIT=f'<a class="btn exit" href="{home}">‹ Exit</a>' if home else '', ICON='<link rel="icon" href="../../icon.svg">' if home else '', TILES=tiles, HOME=home, TSIZE=str(size), TITLE=meta['title'], NAME=meta['name'], DESC=meta['desc'], CSS=r('styles.css'), JS=js).items(): js_page = (r('console.html') if k == 'EXIT' else js_page).replace('{{%s}}' % k, v)
+    return js_page
 if sys.argv[1:2] == ['--single']:       # one port as a page of its own: build.py --single dover out.html (tools/sheets.py makes its tiles/)
-    pathlib.Path(sys.argv[3]).write_text(page(sys.argv[2], PORTS[sys.argv[2]], home='', size=2048), encoding='utf-8'); print('wrote', sys.argv[3]); sys.exit()
-for pid, meta in PORTS.items():
-    (out/pid).mkdir(parents=True, exist_ok=True); (out/pid/'index.html').write_text(page(pid, meta), encoding='utf-8')
-(out/'index.html').write_text(r('home.html'), encoding='utf-8')
-print('built', ', '.join(PORTS))
+    pathlib.Path(sys.argv[3]).write_text(console(sys.argv[2], PORTS[sys.argv[2]], 'tiles/', '', 2048), encoding='utf-8'); print('wrote', sys.argv[3]); sys.exit()
+# ── the site
+INFO = {p: json.loads(r(f'ports/{p}.site.json')) for p in PORTS}; FIRST = next(iter(PORTS))
+LESSONS = re.findall(r"\{ id: '(\w+)', n: '([^']+)', d: '([^']+)'", r('academy.js'))
+NAV = [('ports/', 'Ports'), ('tutorial/', 'Tutorial'), ('career/', 'Career'), ('credits/', 'Credits')]
+def page(path, title, desc, body, shot='dover-console'):
+    u = '../'*path.count('/'); nav = ''.join(f'<a href="{u}{h}"{" aria-current=page" if h == path or h == "ports/" and path.split("/")[0] in PORTS else ""}>{n}</a>' for h, n in NAV)
+    w(path + 'index.html', f'''<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>{title}</title>
+<meta name="description" content="{desc}">
+<meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#ffffff">
+<meta property="og:title" content="{title}"><meta property="og:description" content="{desc}"><meta property="og:image" content="{SITE}shots/{shot}.jpg"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="{u}icon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Inter+Tight:wght@600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="{u}site.css">
+</head>
+<body>
+<header class="topbar"><a class="brand" href="{u or './'}" aria-label="Fairway home"><img src="{u}icon.svg" alt="" width="34" height="34"><span class="wm">Fairway</span><span class="sub">Port Control Simulation</span></a><nav class="nav" aria-label="Site">{nav}</nav><span class="clk"><i></i><span id="utc">UTC --:--Z</span></span></header>
+<main>
+{body.replace('@@', u)}
+</main>
+<footer class="foot"><div class="wrap"><div><a class="brand" href="{u or './'}"><img src="{u}icon.svg" alt=""><span class="wm">Fairway</span></a><p>Port control simulation for the browser. A game, not for navigation, and not connected with any port, ferry company or authority.</p></div><div><div><span class="lbl">Play</span><a href="{u}ports/">Ports</a><a href="{u}tutorial/">Tutorial</a><a href="{u}career/">Career</a></div></div><div><div><span class="lbl">Ports</span>{''.join(f'<a href="{u}{p}/">{i["name"]} · {i["code"]}</a>' for p, i in INFO.items())}</div></div><div><div><span class="lbl">Data</span><span>Map data © OpenStreetMap contributors</span><span>Contains modified Copernicus Sentinel data</span><a href="{u}credits/">Credits and sources</a></div></div></div></footer>
+<script src="{u}site.js"></script>
+</body>
+</html>
+''')
+def head(eye, h, p=''): return f'<div class="sh"><div><div class="eyebrow">{eye}</div><h2>{h}</h2></div>{f"<p>{p}</p>" if p else ""}</div>'
+def section(inner, alt=False): return f'<section class="section{" alt" if alt else ""}"><div class="wrap">{inner}</div></section>'
+def plan(P):        # the harbour drawn small: breakwaters and quays, with the finger berths
+    X = lambda x: round(210 + x*.066, 1); Y = lambda y: round(95 - y*.066, 1); s = '<circle cx="200" cy="95" r="82"/><circle cx="200" cy="95" r="42"/><path d="M200 5v10M200 175v10M110 95h10M280 95h10"/>'
+    s = f'<g fill="none" stroke="#c6d1de">{s}</g><g fill="none" stroke="#0b2a4a" stroke-width="5" stroke-linejoin="round" stroke-linecap="round">' + ''.join('<path d="M' + 'L'.join(f'{X(x)} {Y(y)}' for x, y in l) + '"/>' for l in P['lines'])
+    for x, y, b in P['berths']: s += f'<path stroke-width="3" d="M{X(x)} {Y(y)}L{X(x + 250*math.sin(math.radians(b)))} {Y(y + 250*math.cos(math.radians(b)))}"/>'
+    return f'<svg viewBox="0 0 400 190" aria-hidden="true">{s}</g><g font-family="JetBrains Mono,monospace" font-size="10" fill="#3a4a5e" text-anchor="middle">' + ''.join(f'<text x="{X(x)}" y="{Y(y) + 4}">{t}</text>' for x, y, t in P['names']) + '</g></svg>'
+def card(p, i): return f'''<a class="port" href="@@{p}/"><div class="art">{plan(i['plan'])}</div><div class="b"><div class="code">{i['code']} <em>{i['short']}</em>{'<span class="new">New</span>' if i.get('new') else ''}</div><h3>{i['name']}</h3><div class="ct">{i['country']} · {i['region']}</div><p>{i['blurb']}</p><div class="tags">{''.join(f'<span>{t}</span>' for t in i['tags'])}<div class="pips" role="img" aria-label="Difficulty {i['difficulty']} of 5">{''.join(f'<i class="{"f" if k < i["difficulty"] else ""}"></i>' for k in range(5))}</div></div></div></a>'''
+CARDS = f'<div class="ports">{"".join(card(p, i) for p, i in INFO.items())}<div class="next"><h3>More ports to come</h3>Every port is a profile and a map on the same engine, so others can join Dover. Your logbook will count them all.</div></div>'
+TUT = f'@@{FIRST}/play/?lesson={LESSONS[0][0]}'; F = INFO[FIRST]
+page('', 'Fairway: a port control game', 'You run the port: bring ferries, cargo ships, cruise ships and yachts in and out, plan their tracks and berths, and load them in time. Free, in your browser.', f'''<section class="hero"><div class="wrap"><div class="copy"><h1>Fairway: a port control game</h1><p class="lede">You are port control. Real harbours, built from open maps and satellite pictures. Ships call you from miles out; you slow them down, plan their way in, berth them, turn them round and send them out again. It runs in your browser and it is free.</p><div class="ctas"><a class="btn primary" href="{TUT}">Play the tutorial</a><a class="btn" href="@@ports/">Choose a port</a></div><p class="fine">New? The first exercise brings one ferry in to Dover, step by step.</p></div><a class="frame" href="@@{FIRST}/"><img src="@@shots/{FIRST}-console.jpg" width="1600" height="960" alt="The game screen at Dover: the chart with ships, the ship strips on the left and the selected ferry on the right"></a></div></section>'''
+ + section(head('Three positions, one port', 'Work one, or all of them', 'The AI runs whatever you leave. You can change over at any moment.') + '<div class="cards">' + ''.join(f'<div class="card"><div class="b"><h3>{a}</h3><p><b>What you do:</b> {b}</p><p><b>It feels like:</b> {c}</p></div></div>' for a, b, c in [
+   ('Port Control', 'you run the harbour. Approve plans, set the signals at the entrances, give berths, pilots and tugs, and fit arrivals in between sailings.', 'the heart of the job. Lots of small decisions about who goes first.'),
+   ('Channel VTS', 'you watch the strait. Ships report in miles out; slow them down, change their tracks and find shelter for those running from a gale.', 'a radar screen. Fewer details, bigger picture, longer plans.'),
+   ('Terminal', 'you turn the ships round. Ramps, lorries, cars, border and check-in booths, and the last call before the sailing time.', 'a clock that never stops. The queue on the road is your score.')]) + '</div>', False)
+ + section(head('How a watch works', 'Four steps') + '<ol class="steps">' + ''.join(f'<li><i>{k + 1}</i><b>{a}</b><span>{b}</span></li>' for k, (a, b) in enumerate([('Choose', 'Pick a port, your positions, the day and time, how busy it is, and the weather.'), ('Read the board', 'Each ship is a strip on the left and a ship on the chart. Those calling you come first.'), ('Answer', 'Press the button, or type or say an order such as <code>DUNE speed 12</code>. The ship reads it back.'), ('Score', 'Points for safe, prompt traffic. Close calls, groundings and late sailings cost you. Your logbook keeps your watches and badges.')])) + f'</ol><div class="ctas" style="margin-top:22px"><a class="btn primary" href="{TUT}">Play the tutorial</a></div>', True)
+ + section(head('Ports', 'Choose your port.', 'Each port has its own map, berths, tide, timetable and local rules.') + CARDS)
+ + section(head('Good to know', 'What is real and what is a game') + '<ul class="plain"><li>Quays, berths, buoys, lights, traffic lanes and radio channels follow the real ports. Sailing times, loads and limits are representative, and there are no live ship positions.</li><li>It is a game. It is not for navigation or real port control, and has no connection with any port, ferry company or authority.</li><li>Every source of data, with its licence, is on the <a href="@@credits/">credits and sources</a> page.</li></ul>', True))
+page('ports/', 'Ports · Fairway', 'The ports you can control in Fairway.', f'<div class="head"><div class="wrap"><div class="eyebrow">Ports</div><h1>The Fairway network</h1><p>Pick a port to read its briefing and take the watch.</p></div></div>' + section(CARDS))
+page('tutorial/', 'Tutorial · Fairway', 'Seven short port control exercises at Dover.', f'<div class="head"><div class="wrap"><div class="eyebrow">Tutorial</div><h1>Learn it in seven exercises</h1><p>Short exercises at {F["name"]}, one clearance at a time. The instructions appear on the chart as you go. Start with the first if you are new.</p></div></div>' + section('<div class="scen" style="grid-template-columns:repeat(auto-fill,minmax(250px,1fr))">' + ''.join(f'<a href="@@{FIRST}/play/?lesson={i}" data-lesson="{i}"><span class="mt">EXERCISE {k + 1}</span><b>{n}</b><span>{d}</span><span class="go">Start ›</span></a>' for k, (i, n, d) in enumerate(LESSONS)) + '</div>'))
+page('career/', 'Career · Fairway', 'Your watches, scores and badges.', f'''<div class="head"><div class="wrap"><div class="eyebrow">Career</div><h1>Your logbook</h1><p>Every watch you work, at every port, is logged here: time, movements, your score and the badges you have earned. It is kept in this browser only, so it stays private to you and this device.</p></div></div><section class="section" style="padding-top:40px"><div class="wrap"><div class="stats" id="stats"></div><div class="box"><div class="hd"><h2>Score history</h2><span class="lbl">Last 24 watches</span></div><div id="chart"></div></div><div class="box"><h2>Badges</h2><div class="bdg" id="badges"></div></div><div class="box"><h2>Recent watches</h2><div id="recent"></div></div><div class="ctas" style="margin-top:24px"><a class="btn primary" href="@@ports/">Take a watch</a><button class="btn" id="clear" hidden>Clear logbook</button><span id="sure" hidden>Delete every watch, exercise and badge? <button class="btn" id="wipe">Delete</button> <button class="btn" id="keep">Keep</button></span></div></div></section>''')
+page('credits/', 'Credits and sources · Fairway', 'The data behind Fairway, with its licences.', '''<div class="head"><div class="wrap"><div class="eyebrow">Credits and sources</div><h1>Where the data comes from</h1><p>Fairway is a free game built on public data. Every source is listed here with its licence. It is not for navigation and is not connected with any port, ferry company or authority.</p></div></div>''' + section('<div class="tblx"><table><tr><th>Data</th><th>Source</th><th>Licence and use</th></tr>' + ''.join(f'<tr><td>{a}</td><td>{b}</td><td>{c}</td></tr>' for a, b, c in [
+   ('Quays, breakwaters, roads, buildings, buoys, lights, traffic lanes and the street map', '<a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>', '<a href="https://opendatacommons.org/licenses/odbl/">Open Database Licence 1.0</a>. The port layouts built from it are shared under the same licence.'),
+   ('Colour of the satellite chart', 'Copernicus Sentinel-2, 2023 to 2026', 'Contains modified Copernicus Sentinel data. Free and open.'),
+   ('Relief and shadows', 'Environment Agency one-metre LIDAR', '© Environment Agency and database right. <a href="https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/">Open Government Licence v3.0</a>.'),
+   ('Radio channels, entry signals and port limit at Dover', '<a href="https://www.visitmyharbour.com/harbours/channel-east/dover-marina/">Visit My Harbour</a>, <a href="https://www.noonsite.com/business/dover-port-control/">Noonsite</a>', 'Used for facts only.'),
+   ('How ferries swing and berth', '<a href="https://assets.publishing.service.gov.uk/media/547c70d940f0b602410000e3/Pride_of_Provence_2003.pdf">MAIB report on Pride of Provence, 2003</a>', 'Used for facts only.'),
+   ('Lettering', 'Inter, Inter Tight and JetBrains Mono', 'SIL Open Font Licence.')]) + '</table></div><ul class="plain" style="margin-top:36px"><li><b>Names</b> of real ferries and companies are used only to identify them, as in a timetable. Fairway is not endorsed by any of them. Cruise, cargo, passing and small craft have invented names.</li><li><b>Voices</b> are the ones built into your browser or device.</li><li><b>Corrections</b>: open an issue at <a href="https://github.com/ChetwynKeam/fairway-port-control/issues">github.com/ChetwynKeam/fairway-port-control</a>.</li></ul>'))
+for p, i in INFO.items():
+    W = re.findall(r"(\w+): \{ n: '([^']+)', d: '([^']+)', dir: (\d+), kn: (\d+), gust: (\d+), vis: (\d+)", r(f'ports/{p}.js')); img = lambda n, alt: f'<img loading="lazy" src="@@shots/{p}-{n}.jpg" width="1200" height="750" alt="{alt}">'
+    page(p + '/', f'{i["full"]} · Fairway', PORTS[p]['desc'], f'''<section class="ph"><div class="wrap"><nav class="crumbs" aria-label="Breadcrumb"><a href="@@ports/">Ports</a><span>›</span><span>{i['region']}</span><span>›</span><b>{i['name']}</b></nav><div class="pg"><div><div class="code"><b>{i['code']}</b><em>{i['short']}</em>{'<span class="new">New</span>' if i.get('new') else ''}</div><h1>{i['full']}</h1><p class="lede">{i['lede']}</p><div class="kv">{''.join(f'<span>{a} <b>{b}</b></span>' for a, b in i['kv'])}</div><div class="ctas"><a class="btn primary" href="play/">Take the watch</a><a class="btn" href="@@tutorial/">Tutorial</a></div></div><div class="shot">{img('map', i['full'] + ' on the street map chart')}<span>HARBOUR · MAPPED TO SCALE</span></div></div><div class="facts">{''.join(f'<div><b>{a}</b><span>{b}</span></div>' for a, b in i['facts'])}</div></div></section>'''
+     + section(head(f'What makes it {i["name"]}', *i['made']) + '<div class="cards">' + ''.join(f'<div class="card"><div class="b"><h3>{a}</h3><p>{b}</p><div class="src">{c}</div></div></div>' for a, b, c in i['features']) + '</div>')
+     + section(head('Three positions, one console', 'From the strait to the ramp.', 'One chart does it all. Scroll out for the traffic lanes, scroll in for the berths and the lorries.') + '<div class="cards">' + ''.join(f'<div class="card">{img(a, c + " in the simulator")}<div class="b"><div class="fr">{b}</div><h3>{c}</h3><p>{d}</p></div></div>' for a, b, c, d in i['positions']) + '</div>', True)
+     + section(head('Weather', 'Pick the weather you want to work.', 'Wind, sea and visibility change how ships handle, which need tugs and who comes in for shelter.') + '<div class="scen">' + ''.join(f'<a href="play/?wx={k}"><b>{n}</b><span>{d}</span><span class="mt">{int(a):03d}° {kn} kn, gusts {g}<br>Visibility {f"{int(v)/1000:g} km" if int(v) > 999 else v + " m"}</span><span class="go">Take the watch ›</span></a>' for k, n, d, a, kn, g, v in W) + '</div>')
+     + section(f'<div class="srcs"><div><div class="eyebrow">Sources and accuracy</div><h2>What is real and what is modelled</h2><p class="q">{i["real"]}</p></div><div><table>' + ''.join(f'<tr><td>{a}</td><td>{b}</td></tr>' for a, b in i['sources']) + f'</table><p class="fine">{i["footer"]}</p></div></div>', True), p + '-console')
+    w(f'{p}/play/index.html', console(p, PORTS[p]))
+w('site.css', r('site/site.css')); w('site.js', r('career.js') + r('site/site.js')); w('icon.svg', r('site/icon.svg'))
+print('built', ', '.join(PORTS), '·', len(LESSONS), 'exercises')

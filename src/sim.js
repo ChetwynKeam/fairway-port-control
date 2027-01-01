@@ -8,7 +8,7 @@ let VID = 0;
 function reset(opt){
   seed(opt.seed || Math.floor(Math.random()*1e9)); VID = 0; STREAM.at = -1e9;
   Object.assign(S, { opt, ships: [], visits: [], log: [], needT: {}, seat: { CH: 'ai', PC: 'me', TM: 'ai', ...opt.seat }, ent: {}, out: {}, shutDest: {}, lines: PORT.craft.lines, score: { pts: 0, mov: 0, arr: 0, dep: 0, late: 0, inc: 0, shel: 0, yacht: 0 }, inc: [], ev: [], craft: [], run: false, speed: 1, over: false, lastThru: -1e9, tick: 0, sel: null, guard: {}, atis: 0, lesson: null });
-  for (const e in PORT.entrances) S.ent[e] = { shut: false };
+  for (const e in PORT.entrances) S.ent[e] = { mode: 'auto' };
   for (const t of PORT.craft.tugs) S.craft.push({ k: 'tug', ...t, hx: t.x, hy: t.y, hh: t.h, v: 0, job: null });
   S.craft.push({ k: 'pilot', ...PORT.craft.pilot, hx: PORT.craft.pilot.x, hy: PORT.craft.pilot.y, hh: PORT.craft.pilot.h, v: 0, job: null }, { k: 'patrol', ...PORT.craft.patrol, hx: PORT.craft.patrol.x, hy: PORT.craft.patrol.y, hh: PORT.craft.patrol.h, v: 0, job: null });
   const d = opt.date ? new Date(opt.date) : new Date(); S.day0 = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()); S.tz = tzOffset(S.day0 + 432e5); S.day0 -= 864e5; S.t = 86400 + (opt.start ?? 10*3600) - S.tz*3600;     // the clock starts a day in, so it is never negative
@@ -87,7 +87,14 @@ const short = v => v.n;
 // ── who has an entrance: one direction at a time ──
 function usingEnt(e, dir){ return S.ships.filter(v => v.ent === e && !v.small && (dir === 'in' ? v.leg === 'ARR' && v.clr.enter && !v.passed : v.leg === 'DEP' && v.clr.exit && !v.passed)); }
 function signal(e, side){     // what the port signals show on each side: R stop, W proceed when told (green white green), F emergency
-  if (S.ent[e].shut) return 'F'; return usingEnt(e, side === 'out' ? 'in' : 'out').length || S.ships.some(v => v.small && v.ent === e && !v.passed && (side === 'out' ? v.leg === 'ARR' && v.clr.enter : v.leg === 'DEP' && v.clr.exit)) ? 'W' : 'R'; }
+  const M = S.ent[e].mode; if (M === 'shut') return 'F'; if (M !== 'auto') return (M === 'in') === (side === 'out') ? 'W' : 'R'; return usingEnt(e, side === 'out' ? 'in' : 'out').length || S.ships.some(v => v.small && v.ent === e && !v.passed && (side === 'out' ? v.leg === 'ARR' && v.clr.enter : v.leg === 'DEP' && v.clr.exit)) ? 'W' : 'R'; }
+// Port Control can set the signals by hand: auto follows the clearances, in and out keep the entrance for one direction, shut closes it
+function setSignal(e, mode){
+  const E = S.ent[e], was = E.mode; if (!E || !['auto', 'in', 'out', 'shut'].includes(mode)) return [false, 'Set the signals to automatic, in, out or closed.']; if (was === mode) return [true, ''];
+  const stop = mode === 'in' ? usingEnt(e, 'out') : mode === 'out' ? usingEnt(e, 'in') : mode === 'shut' ? [...usingEnt(e, 'in'), ...usingEnt(e, 'out')] : [], on = [];
+  for (const v of stop) { const r = command(v, 'HOLD'); if (!r[0]) on.push(v.n); } if (on.length && mode !== 'shut') return [false, `${on.join(' and ')} cannot stop now. Change the signals when it is through.`];
+  E.mode = mode; const T = { auto: 'signals follow the clearances again', in: 'signals set for ships coming in. Nobody may leave', out: 'signals set for ships leaving. Nobody may enter', shut: 'closed to all ships' }[mode];
+  ctl('PC', `All ships, Dover Port Control. ${entN(e)}: ${T}.`.replace('Dover Port Control', PORT.channels.PC[0])); return [true, on.length ? `${entN(e)} closed. ${on.join(' and ')} is too close to stop and will finish.` : '']; }
 // would this ship, sent now, pass too close to anyone?
 function probe(v, open, delay = 0){
   const A = lookAhead(v, 1500, 10, open, delay); for (const o of S.ships) {
@@ -113,7 +120,7 @@ const CMD = {
     ctl('PC', `${short(v)}, Dover Port Control. Your plan is approved: ${bName(b)}, ${entN(v.ent)}, number ${ahead + 1}. Wind ${deg3(S.wx.dir)}, ${Math.round(S.wx.kn)} knots, gusting ${Math.round(S.wx.gust)}. ${streamTxt(v.ent)}${v.pilotReq ? ' Pilot boards at the waiting area.' : ''}${v.tugReq ? ` ${v.tugReq} tug${v.tugReq > 1 ? 's' : ''} will meet you inside.` : ''} Call again at two miles.`, v); ship(v, `${bName(b)}, ${PORT.entrances[v.ent].n} Entrance, number ${ahead + 1}. Will call at two miles.`); return [true]; },
   ENTER(v, _, auto){
     if (v.leg !== 'ARR' || v.freq !== 'PC') return [false, v.freq === 'CH' ? `${v.n} is still with Channel VTS.` : 'Only for ships coming in.']; if (v.clr.enter) return [false, 'Already cleared in.']; if (!v.small && !v.clr.plan) return [false, 'Approve its passage plan first.']; if (v.anch && v.anch.a.id !== 'H') return [false, 'It is going to an outside anchorage.'];
-    if (S.ent[v.ent].shut) return [false, `The ${entN(v.ent)} is closed.`]; const cl = usingEnt(v.ent, 'out').filter(o => !v.small || etaLeave(o) < 400); if (cl.length) return [false, `The signals are locked: ${cl[0].n} is cleared out through the ${entN(v.ent)}.`];
+    if (S.ent[v.ent].mode === 'shut') return [false, `You have closed the ${entN(v.ent)}.`]; if (S.ent[v.ent].mode === 'out') return [false, `The signals at the ${entN(v.ent)} are set for ships leaving.`]; const cl = usingEnt(v.ent, 'out').filter(o => !v.small || etaLeave(o) < 400); if (cl.length) return [false, `The signals are locked: ${cl[0].n} is cleared out through the ${entN(v.ent)}.`];
     if (needPilot(v) && v.pilot !== 'on') { callPilot(v); return [false, 'The pilot is not on board yet.']; }
     if (!v.small) { const o = S.ships.find(s => s !== v && s.berth === v.berth && (s.st === 'ALONGSIDE' || (s.leg === 'ARR' && s.passed)) && s.visit); if (o && !(o.clr.letgo)) return [false, `${bName(berthOf(v.berth))} is still occupied by ${o.n}.`];
       const tn = tugsNeeded(v); v.tugReq = tn; if (v.tugs.length < tn) { reqTugs(v); if (v.tugs.length < tn) return [false, `The master needs ${tn} tug${tn > 1 ? 's' : ''} in this wind, and ${S.craft.filter(c => c.k === 'tug' && !c.job).length} are free.`]; }
@@ -139,7 +146,7 @@ const stopDist = v => v.m.v*v.m.v/(2*v.T.dec*.8) + 25;
 function etaLeave(v){ const g = v.legs[v.legs.length-1]; if (!g || !g.sE) return 1e9; let t = 0; for (let i = v.m.i; i < v.legs.length - 1; i++) t += 120; return t + legTime(v, g, v.m.i === v.legs.length - 1 ? v.m.s : 0, g.sE); }
 function depart(v, out){
   const inside = v.st !== 'ALONGSIDE'; if (v.leg !== 'DEP' || v.passed) return [false, v.st === 'ALONGSIDE' ? 'It is not ready to sail yet.' : 'Only for ships leaving.']; if (v.freq !== 'PC') return [false, 'It is not on your channel.']; if (v.small) out = true;
-  if (S.ent[v.ent].shut) return [false, `The ${entN(v.ent)} is closed.`]; if (S.shutDest[v.to] > S.t) return [false, `${routeN(v.to)} is closed until ${hm(S.shutDest[v.to])}.`]; if (out && v.clr.exit) return [false, 'Already cleared.'];
+  if (out && S.ent[v.ent].mode === 'shut') return [false, `You have closed the ${entN(v.ent)}.`]; if (out && S.ent[v.ent].mode === 'in') return [false, `The signals at the ${entN(v.ent)} are set for ships coming in.`]; if (S.shutDest[v.to] > S.t) return [false, `${routeN(v.to)} is closed until ${hm(S.shutDest[v.to])}.`]; if (out && v.clr.exit) return [false, 'Already cleared.'];
   if (!v.small) { if (needPilot(v) && v.pilot !== 'on') { callPilot(v); return [false, 'The pilot is on the way to the ship.']; } const tn = tugsNeeded(v); v.tugReq = tn; if (v.tugs.length < tn) { reqTugs(v, tn); if (v.tugs.length < tn) return [false, `The master needs ${tn} tug${tn > 1 ? 's' : ''} in this wind.`]; } }
   if (out) { const cl = usingEnt(v.ent, 'in').filter(o => !v.small || (etaEnt(o) || S.t) - S.t < 300); if (cl.length) return [false, `The signals are locked: ${cl[0].n} is cleared in through the ${entN(v.ent)}.`]; }
   if (!v.small) { const p = probe(v, out ? ['letgo', 'exit'] : ['letgo']); if (p) { const w = warnOnce(v, 'S' + out, `It would pass ${p.o.n} at ${Math.round(p.g)} m, ${Math.round(p.t/60)} minutes from now.`); if (w) return w; } }
@@ -198,7 +205,7 @@ function shipStep(v, dt){
   const e = PORT.entrances[v.ent], m = v.m;
   if (v.nuc) { const [cr, cd] = streamAt(m.x, m.y), h = (S.wx.dir + 180); if (!v.towed) { const p = off(off(pos(v), cd, cr*KN*dt), h, S.wx.kn*.02*KN*dt); if (!isLand(...p)) { m.x = p[0]; m.y = p[1]; } m.v = Math.max(0, m.v - .02*dt); } v.nuc -= dt; if (v.nuc <= 0) { v.nuc = 0; v.towed = false; met(v, 'NUC'); ship(v, 'Engines are running again. Ready to continue.'); freeTugs(v); replan(v); } return; }
   if (moving(v) && v.legs.length) { v.slow = v.guard ? 0.0001 : v.avoid || 1; stepMotion(v, m, v.legs, v.gates, dt, v.slow); }
-  if (S.tick % 30 < dt && moving(v) && m.v > .5) { v.trail.push([m.x, m.y]); if (v.trail.length > 24) v.trail.shift(); }
+  if (S.tick % 10 < dt && moving(v) && m.v > .15) { v.trail.push([m.x, m.y, S.t]); if (v.trail.length > 720) v.trail.shift(); }
   if (v.leg === 'THRU') { if (v.calls && m.s > 2500) { v.calls = false; if (need(v, 'REPORT', 'CH', 'Reporting in')) ship(v, `Channel VTS, this is ${v.n}, ${v.typ.toLowerCase()}, ${Math.round(v.T.loa)} metres, draught ${v.T.dr.toFixed(1)}, ${v.lane === 'SW' ? 'south-west' : 'north-east'} bound.`); } if (m.i > 0 || m.s > v.legs[0]?.L - 200) v.gone = true; return; }
   const dE = e ? dist(pos(v), e.mid) : 1e9;
   if (v.leg === 'ARR') {
@@ -226,7 +233,7 @@ function shipStep(v, dt){
       if (v.freq === 'CH' && v.outAt && S.t > v.outAt) { v.outAt = 0; need(v, 'OUTCALL', 'CH', 'Outbound, wants traffic'); ship(v, `Channel VTS, ${v.n}, outbound from Dover for ${routeN(v.to)}.`); } if (m.i >= v.legs.length || m.s > v.legs[m.i].L - 400) v.gone = true; } }
 }
 function allFast(v){ v.st = 'ALONGSIDE'; v.fastAt = S.t; v.visit.st = 'in'; S.score.mov++; S.score.arr++; const late = (S.t - v.arr)/60; S.score.pts += late < 8 ? 12 : late < 20 ? 6 : 2; freeTugs(v); if (v.hasLines) { S.lines++; v.hasLines = false; } if (v.pilot === 'on') v.pilot = ''; ship(v, `Port Control, ${v.n}, all fast on ${bName(berthOf(v.berth))} at ${hm()}.`); v.legs = []; v.gates = []; v.clr = {}; v.passed = 0; v.need = null; v.order = 0; if (typeof termArrived === 'function') termArrived(v); }
-function readyToSail(v){ if (v.leg === 'DEP') return; v.leg = 'DEP'; v.ent = berthOf(v.berth).ent; v.freq = 'PC'; v.wps = v.nextWps || wpsOut(v.to); planOut(v); v.need = null; if (needPilot(v)) callPilot(v); need(v, 'SAIL', 'PC', 'Ready to sail'); ship(v, `Dover Port Control, ${v.n}, ${bName(berthOf(v.berth))}, ready to sail for ${routeN(v.to)}.`); }
+function readyToSail(v){ if (v.leg === 'DEP') return; v.trail = []; v.leg = 'DEP'; v.ent = berthOf(v.berth).ent; v.freq = 'PC'; v.wps = v.nextWps || wpsOut(v.to); planOut(v); v.need = null; if (needPilot(v)) callPilot(v); need(v, 'SAIL', 'PC', 'Ready to sail'); ship(v, `Dover Port Control, ${v.n}, ${bName(berthOf(v.berth))}, ready to sail for ${routeN(v.to)}.`); }
 function shelterStep(v, dt){
   const m = v.m; if (v.st === 'SHELTER') { if (!v.called && m.s > 300) { v.called = S.t; const pc = v.freq === 'PC'; ship(v, `${pc ? 'Dover Port Control' : 'Channel VTS'}, ${v.n}, ${Math.round(v.T.loa)} metres, the weather is too much for us. Request shelter and an anchorage.`); need(v, 'ANCHOR', pc ? 'PC' : 'CH', 'Wants shelter'); } return; }
   if (v.st === 'TOANCH') { const e = PORT.entrances[v.ent]; if (v.anch.a.in) { if (!v.clr.enter && !v.passed && !v.need && v.legs[0].sE - m.s < 1800) { ship(v, `Port Control, ${v.n}, request to enter for the outer harbour.`); need(v, 'ENTER', 'PC', 'Wants to enter'); } if (!v.passed && m.s > v.legs[0].sE) v.passed = S.t; }
@@ -269,6 +276,7 @@ function tick(dt = 1){
 function start(opt){
   reset(opt); if (opt.lesson) { if (typeof termInit === 'function') termInit(); opt.lesson.setup(); S.run = true; return; }
   buildDay(); for (const vis of S.visits) { if (vis.dep < S.t - 60) { vis.st = 'gone'; continue; } if (vis.arr <= S.t) { alreadyIn(vis); continue; } const r = runIn(vis), el = S.t - (vis.arr - r); if (el > 0) { const v = spawnVisit(vis); vis.j = 0; v.fresh = false; v.called = S.t; const t = v.legs[0]; let s = 0; const stp = 20; for (let q = 0; q < el; q += stp) { v.m.s = s; s += Math.min(wantSpeed(v, v.m, t, [], 1), v.T.vs*KN)*stp; } v.m.s = Math.min(s, v.gates[0].s - 1200 - S.ships.length%7*300); const [x, y, h] = at(t.path, v.m.s); Object.assign(v.m, { x, y, h, cog: h, v: wantSpeed(v, v.m, t, [], 1) }); if (nmTo(v) < 7) { v.freq = 'PC'; v.callAt = S.t + rnd(5, 120); v.st = 'APPR'; } } }
-  for (let i = 0; i < 7; i++) { spawnThru('SW', rnd(.02, .95)); spawnThru('NE', rnd(.02, .95)); } S.lastThru = S.t + 120; if (typeof termInit === 'function') termInit(); if (typeof eventInit === 'function') eventInit(); S.run = true; note(`${PORT.full}. ${S.wx.n}, wind ${deg3(S.wx.dir)} ${Math.round(S.wx.kn)} knots. You have ${Object.keys(S.seat).filter(k => S.seat[k] === 'me').map(seatName).join(', ') || 'nobody: the AI runs the port'}.`);
+  for (let i = 0; i < 7; i++) { spawnThru('SW', rnd(.02, .95)); spawnThru('NE', rnd(.02, .95)); } S.lastThru = S.t + 120; if (typeof termInit === 'function') termInit(); if (typeof eventInit === 'function') eventInit(); for (const v of S.ships) if (!v.trail.length && moving(v) && v.m.i === 0 && v.legs[0] && v.legs[0].path && v.legs[0].dir > 0) for (let s = Math.max(0, v.m.s - 9000); s < v.m.s; s += 90) { const [x, y] = at(v.legs[0].path, s); v.trail.push([x, y, S.t - (v.m.s - s)/Math.max(2, v.m.v)]); }      // where it has come from
+  S.run = true; note(`${PORT.full}. ${S.wx.n}, wind ${deg3(S.wx.dir)} ${Math.round(S.wx.kn)} knots. You have ${Object.keys(S.seat).filter(k => S.seat[k] === 'me').map(seatName).join(', ') || 'nobody: the AI runs the port'}.`);
 }
 function alreadyIn(vis){ const v = spawnVisit(vis), P = berthPose(berthOf(vis.berth), v.T); Object.assign(v.m, { x: P.p[0], y: P.p[1], h: P.h, v: 0, i: 0, s: 0 }); v.st = 'ALONGSIDE'; v.fastAt = vis.arr; vis.st = 'in'; v.legs = []; v.gates = []; v.freq = 'TM'; v.called = S.t; return v; }

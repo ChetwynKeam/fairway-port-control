@@ -11,7 +11,7 @@ const PORT = {
     TM: { n: 'Terminal', d: 'Ramps, unloading, loading, border and check-in booths, assembly lanes and the A20.' } },
   tide: { z0: 3.67, M2: [2.25, 331], S2: [.71, 22], N2: [.42, 308] },
   stream: { dir: 48, near: 2.4, off: 3.4, peakAfterHW: 1.5, meanHW: 6.0, springExtra: .8 },
-  views: { strait: { n: 'Strait', c: [14500, -3500], w: 47000 }, approach: { n: 'Approaches', c: [2600, -900], w: 11500 }, harbour: { n: 'Harbour', c: [-60, 20], w: 2500 }, terminal: { n: 'Terminal', c: [330, 700], w: 1250 } },
+  views: { strait: { n: 'Strait', c: [14500, -3500], w: 47000 }, approach: { n: 'Approaches', c: [2600, -900], w: 11500 }, harbour: { n: 'Harbour', c: [-60, -40], w: 2650 }, terminal: { n: 'Terminal', c: [330, 700], w: 1250 } },
   tiles: { size: 512, levels: [{ res: .5, x0: -2048, y0: 1536, w: 4096, h: 3072 }, { res: 2, x0: -3072, y0: 2560, w: 5120, h: 5120 }, { res: 5, x0: -6000, y0: 6000, w: 12000, h: 12000 }, { res: 30, x0: -9000, y0: 20000, w: 51000, h: 44000 }] },
   // mid: the middle of the gap; out: where the approach lines up; away: where ships leaving pass; wait: waiting places and the way they spread; hold: waiting area outside; lights: where the port signals stand
   entrances: {

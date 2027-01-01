@@ -1,0 +1,7 @@
+// ═════════════════════════ logbook: shared by the console and the site's Career page ═════════════════════════
+const store = { get(k, d){ try { const v = localStorage.getItem('fairway.' + k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }, set(k, v){ try { localStorage.setItem('fairway.' + k, JSON.stringify(v)); } catch (e) { } } };
+const LESSON_IDS = ['arrive', 'sail', 'cross', 'route', 'cruise', 'shelter', 'terminal'];
+const BADGES = [      // name, how, test(log, lessons done)
+  ['First watch', 'Finish one watch', L => L.length > 0], ['Academy', 'All seven exercises', (L, d) => LESSON_IDS.every(l => d[l])],
+  ['Gale hand', 'Ten movements in a gale', L => L.some(l => l.w === 'gale' && l.mov >= 10)], ['Fog signal', 'Ten movements in fog', L => L.some(l => l.w === 'fog' && l.mov >= 10)],
+  ['Safe haven', 'Shelter five ships in a watch', L => L.some(l => l.shel >= 5)], ['Clean sheet', 'Twenty movements, no incident', L => L.some(l => l.mov >= 20 && !l.inc)]];

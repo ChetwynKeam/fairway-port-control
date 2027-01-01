@@ -3,7 +3,7 @@
 A port control simulator for the browser, built the way Clearway ATC is: one engine, one profile and map for each port. First port: **Dover**.
 A game, not for navigation, and not connected with the Port of Dover or the ferry companies.
 
-    python3 build.py            # src/ -> docs/ (front page and one folder for each port)
+    python3 build.py            # src/ -> docs/ (the site, a page for each port, and its simulator at <port>/play/)
     python3 -m http.server -d docs 8000
 
 `build.py --single dover out.html` writes one port as a page of its own (`tools/sheets.py dover tiles` makes the `tiles/` to put beside it).
@@ -23,19 +23,23 @@ The microphone for spoken orders works there (Chrome, Edge or Safari).
 | `src/phrase.js`, `src/radio.js` | typed and spoken orders, voices and sounds |
 | `src/view.js`, `src/ui.js` | chart (satellite, map, radar), panels, passage and berth planners |
 | `src/academy.js` | guided exercises |
+| `src/career.js` | the logbook and badges, shared by the simulator and the Career page |
+| `src/site/`, `src/ports/<id>.site.json` | the website's styles and scripts, and a port's briefing page. The other pages' text is in `build.py` |
 | `src/ports/<id>.js` | the port profile; `<id>.geo.js` is generated |
 
 ## Adding a port
 1. `tools/ports/<id>.json`: origin, tile levels, sea seeds, road entries, check-in and border booths. Copy Dover's.
 2. Fetch the map with `tools/osm.py`, find clear satellite days with `tools/scenes.py`, get their colours with `tools/sat.py` (near and wide), and put height data in `x/`.
-3. `tools/ground.py` makes the tiles, then `tools/geo.py`, then `tools/roads.py` (it adds to geo's file) make `<id>.geo.js`.
+3. `tools/ground.py` makes the tiles, then `tools/geo.py`, then `tools/roads.py` (it adds to geo's file) and `tools/walls.py` (breakwaters as outlines, so they show when zoomed out) make `<id>.geo.js`.
 4. `src/ports/<id>.js`: channels, entrances, berths, routes, lanes, anchorages, timetable, ships, tide.
-5. Add a line to `PORTS` in `build.py` and a card in `src/home.html`.
-6. Run the tests. Look at every berth with a ship on it at close zoom: hulls must lie beside the quay, not on it.
+5. Write `src/ports/<id>.site.json` (copy Dover's) and add a line to `PORTS` in `build.py`.
+6. `node tools/shots.cjs <id>` takes the pictures for the site.
+7. Run the tests. Look at every berth with a ship on it at close zoom: hulls must lie beside the quay, not on it.
 
 ## Tests
 - `test/all.sh`, `test/days.sh`, `test/more.sh <seed>`: the AI runs the port for hours in every weather. No contacts, nothing stuck, nothing aground.
 - `node test/lessons.cjs`: every exercise played through by its own commands, and typed orders.
+- `node test/signals.cjs`: entrance signals set by hand.
 - `node test/shot.cjs <dir>`: screenshots on a desktop and a phone, and any script errors.
 
 ## Lessons from Dover

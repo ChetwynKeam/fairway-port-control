@@ -2,11 +2,11 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>{{TITLE}}</title>
+<title>{{TITLE}}</title>{{ICON}}
 <meta name="claude:search" content="{{DESC}}">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#10201f">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;500;600;700;800&display=swap">
+<meta name="theme-color" content="#ffffff">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Inter+Tight:wght@600;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
 <style>
 {{CSS}}
 </style>
@@ -14,19 +14,22 @@
 <body>
 <canvas id="map" aria-label="Chart of the port and its approaches"></canvas>
 <header id="top">
+  {{EXIT}}
   <button class="name" data-do="menu" aria-label="Menu"><b>{{NAME}}</b><small>Menu</small></button>
   <div id="seats"></div>
   <div id="clock" class="box"></div><div id="wx" class="box"></div><div id="tide" class="box"></div><div id="score" class="box"></div>
+  <div id="theme" role="group" aria-label="Look"><button data-theme="light">Light</button><button data-theme="dark">Dark</button></div><button id="full" data-do="full">Full screen</button>
   <div class="ctl"><button id="pause" data-do="pause">Pause</button><label class="sp"><span class="vh">Clock speed</span><select id="speed"><option value="1">1×</option><option value="2">2×</option><option value="5">5×</option><option value="10">10×</option><option value="20">20×</option><option value="60">60×</option></select></label></div>
 </header>
 <aside id="left" aria-label="Ships"></aside>
 <section id="lesson" hidden></section>
 <nav id="views" aria-label="Chart">
   <button data-view="strait">Strait</button><button data-view="approach">Approach</button><button data-view="harbour">Harbour</button><button data-view="terminal">Terminal</button>
-  <span class="z"><button data-do="zin" aria-label="Zoom in">+</button><button data-do="zout" aria-label="Zoom out">−</button><button data-do="layers">Layers</button></span>
+  <span class="z"><button data-do="zin" aria-label="Zoom in">+</button><button data-do="zout" aria-label="Zoom out">−</button><button data-do="layers">Layers</button><button data-do="signals">Signals</button></span>
 </nav>
-<div id="lay"><button data-layer="sat">Satellite</button><button data-layer="map">Map</button><button data-layer="radar">Radar</button><button data-do="labels">Labels</button><button data-do="lanes">Traffic lanes</button><button data-do="stream">Tidal stream</button><button data-do="sound">Sound on</button></div>
+<div id="lay"><button data-layer="sat">Satellite</button><button data-layer="map">Map</button><button data-layer="radar">Radar</button><button data-do="labels">Labels</button><button data-do="trail">Past tracks</button><button data-do="lanes">Traffic lanes</button><button data-do="stream">Tidal stream</button><button data-do="sound">Sound on</button></div>
 <main id="sheet">
+  <button id="grab" aria-label="Drag to resize the panel, tap to hide or show it"></button>
   <nav id="tabs"><button data-tab="ship">Ship</button><button data-tab="berths">Berths</button><button data-tab="terminal">Terminal</button><button data-tab="tide">Tide</button><button data-tab="radio">Radio</button></nav>
   <div id="panel"></div>
 </main>

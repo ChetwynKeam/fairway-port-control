@@ -9,6 +9,11 @@ Rules that apply to every port, existing and future.
 - A port is all of its traffic: ferries, cargo, cruise, marina, and craft sheltering from bad weather.
 - Loading, unloading and road traffic in the port are part of the game. The AI can run any position.
 
+- The website looks and is laid out like Clearway's: real pages for home, ports, each port, tutorial, career and credits, light by default.
+- Every ship shows its past track. Breakwaters and piers show at every zoom.
+- Entrance signals follow the clearances, and Port Control can also set them by hand. Everything that lets a ship through must ask `S.ent[e].mode`.
+- On a phone the panel drags down out of the way to leave the whole chart.
+
 ## Working on it
 - Edit `src/` and run `python3 build.py`. Never edit the pages in `docs/`: they are built, and they are what gets served. Commit both.
 - The tiles in `docs/<id>/tiles` come from `tools/`. Their source data is not in the repository.

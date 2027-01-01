@@ -1,0 +1,24 @@
+{
+ "code": "GBDVR", "short": "DVR", "name": "Dover", "full": "Port of Dover", "country": "United Kingdom", "region": "UK & Ireland", "new": true, "difficulty": 4,
+ "blurb": "Seven ferry berths behind two narrow entrances, cargo and cruise terminals, a marina, and the busiest strait in the world outside.",
+ "tags": ["VTS", "PORT", "TERMINAL"], "tagline": "Ch 74 · Ch 11",
+ "lede": "Ferries from Calais and Dunkirk turn inside the harbour and back on to their berths while the stream runs hard across the entrance. You work Dover Port Control, Channel VTS and the ferry terminal, from 26 miles out to the ramp.",
+ "kv": [["Port Control", "Ch 74"], ["Channel VTS", "Ch 11"], ["Port limit", "1 mile"], ["Layout", "OpenStreetMap"]],
+ "facts": [["7", "Ferry berths at the Eastern Docks, all stern to"], ["2", "Entrances, each taking one direction at a time"], ["About 6 m", "Rise and fall of a spring tide"], ["2 + 2", "Cruise terminals and cargo berths, in the Western Docks"], ["2", "Tugs, shared by every ship that needs one"], ["3", "Anchorages for ships sheltering from a gale"]],
+ "made": ["Built from the harbour itself.", "The quays, breakwaters, roads, buoys, lights and traffic lanes come from OpenStreetMap. The ground is Sentinel-2 colour over the Environment Agency’s laser survey, or a street map if you prefer one."],
+ "features": [
+  ["Two entrances, three lights", "Nothing passes the breakwaters without your leave. The signals show green, white, green one way and three reds the other. They follow your clearances, or you set them by hand. One direction at a time, so one late arrival can hold up a full ship waiting to sail.", "Published pilot notes"],
+  ["Backing on to the berth", "Each ferry swings in the harbour and comes astern to its ramp. Wind, stream and the ship on the next berth all matter. Give the swing room.", "MAIB accident reports"],
+  ["Slow them down early", "Ships report in from the strait an hour out. Set a speed, or bend the track by dragging its waypoints, so they arrive when the berth is free. Ships that are leaving get a track too.", "Traffic lanes from OpenStreetMap"],
+  ["A terminal that fills up", "Lorries and cars drive in from the A20 through border, check-in and assembly lanes. Open booths, lower the ramp, unload, load and close in time for the sailing.", "Road layout from OpenStreetMap"],
+  ["Cargo, cruise ships and yachts", "The Western Docks have their own entrance. Big ships need a pilot, tugs when it blows, and enough water. Yachts and fishing boats slip in between.", "Representative traffic"],
+  ["Shelter in a gale", "Coasters and small craft come in from the weather. Find each one an anchorage in the lee of the land, or its anchor drags.", "Wind and land worked out on the chart"]],
+ "positions": [
+  ["strait", "CHANNEL VTS · CH 11", "Channel", "Ferries and passing ships report in the strait. Identify them, set speeds, change tracks and hand ships over to the port in good order."],
+  ["harbour", "DOVER PORT CONTROL · CH 74", "Port Control", "Approve passage plans, set the signals, give berths, pilots and tugs, and fit arrivals and sailings through the two entrances."],
+  ["terminal", "TERMINAL CONTROL", "Terminal", "Turn each ship round: ramp, unloading, loading and the last call. Keep the queue off the A20."]],
+ "real": "The harbour, berths, buoys, lights, traffic lanes and roads follow the real port. Radio channels, entry signals and ferries berthing stern to follow published notes. Sailing times, loads, berth depths, tide heights, wind limits, anchorage positions and the use of tugs are representative. Names of cruise, cargo, passing and small craft are invented, and no live ship positions are used. It is a game, not for navigation, and has no connection with the Port of Dover or the ferry companies.",
+ "sources": [["OpenStreetMap", "Quays, breakwaters, roads, buildings, buoys, lights and traffic lanes."], ["Sentinel-2", "Colour of the land and sea, from clear days."], ["EA LIDAR", "One-metre heights, used for the shading and shadows."], ["Pilot notes", "VHF channels, entry signals and the one-mile limit."], ["MAIB reports", "How ferries swing and berth stern to."]],
+ "footer": "The Eastern Docks handle the ferries; cargo, cruise ships and the marina share the Western Docks.",
+ "plan": {"lines": [[[936, 205], [900, 470], [890, 800], [560, 1000], [-100, 660], [-560, 620], [-1180, 200], [-1200, -600], [-760, -960], [-150, -955]], [[936, 0], [950, -100], [800, -300], [0, -775]], [[-590, -230], [-500, -620]]], "berths": [[582, 762, 162], [420, 659, 156], [265, 564, 137], [186, 432, 138]], "names": [[1120, 70, "E"], [-40, -1060, "W"]]}
+}
