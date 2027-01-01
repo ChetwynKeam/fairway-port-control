@@ -13,6 +13,7 @@ function reset(opt){
   S.craft.push({ k: 'pilot', ...PORT.craft.pilot, hx: PORT.craft.pilot.x, hy: PORT.craft.pilot.y, hh: PORT.craft.pilot.h, v: 0, job: null }, { k: 'patrol', ...PORT.craft.patrol, hx: PORT.craft.patrol.x, hy: PORT.craft.patrol.y, hh: PORT.craft.patrol.h, v: 0, job: null });
   const d = opt.date ? new Date(opt.date) : new Date(); S.day0 = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()); S.tz = tzOffset(S.day0 + 432e5); S.day0 -= 864e5; S.t = 86400 + (opt.start ?? 10*3600) - S.tz*3600;     // the clock starts a day in, so it is never negative
   S.wx = { ...PORT.weather[opt.wx || 'sw'], id: opt.wx || 'sw' }; S.wx0 = { ...S.wx };
+  galeTugs(true);
 }
 // ── the day's visits from the timetable ──
 const parseT = s => { const [h, m] = s.split(':'); return 86400 + (h*60 + +m)*60 - S.tz*3600; };
@@ -123,7 +124,7 @@ const CMD = {
     if (S.ent[v.ent].mode === 'shut') return [false, `You have closed the ${entN(v.ent)}.`]; if (S.ent[v.ent].mode === 'out') return [false, `The signals at the ${entN(v.ent)} are set for ships leaving.`]; const cl = usingEnt(v.ent, 'out').filter(o => !v.small || etaLeave(o) < 400); if (cl.length) return [false, `The signals are locked: ${cl[0].n} is cleared out through the ${entN(v.ent)}.`];
     if (needPilot(v) && v.pilot !== 'on') { callPilot(v); return [false, 'The pilot is not on board yet.']; }
     if (!v.small) { const o = S.ships.find(s => s !== v && s.berth === v.berth && (s.st === 'ALONGSIDE' || (s.leg === 'ARR' && s.passed)) && s.visit); if (o && !(o.clr.letgo)) return [false, `${bName(berthOf(v.berth))} is still occupied by ${o.n}.`];
-      const tn = tugsNeeded(v); v.tugReq = tn; if (v.tugs.length < tn) { reqTugs(v); if (v.tugs.length < tn) return [false, `The master needs ${tn} tug${tn > 1 ? 's' : ''} in this wind, and ${S.craft.filter(c => c.k === 'tug' && !c.job).length} are free.`]; }
+      const tn = tugsNeeded(v); v.tugReq = tn; if (v.tugs.length < tn) { reqTugs(v); if (v.tugs.length < tn) return [false, `The master needs ${tn} tug${tn > 1 ? 's' : ''} in this wind, and ${S.craft.filter(c => freeTug(c)).length} are free.`]; }
       if (S.wx.kn > 52) return [false, 'The master will not enter in this wind.']; const p = probe(v, ['hold', 'enter']); if (p) { const w = warnOnce(v, 'E', `It would pass ${p.o.n} at ${Math.round(p.g)} m, ${Math.round(p.t/60)} minutes from now.`); if (w) return w; } }
     met(v); v.clr.enter = S.t; v.held = false; setGate(v, 'hold', true); setGate(v, 'enter', true); v.st = v.small ? v.st : 'INB';
     ctl('PC', v.small ? `${short(v)}, you may enter through the ${entN(v.ent)}. Keep clear of ferries${v.anch ? `, and anchor in the ${v.anch.a.n}` : ', then call the marina on Channel 80'}.` : `${short(v)}, instruction: you may enter through the ${entN(v.ent)}. Signals are green, white, green. Proceed to ${bName(berthOf(v.berth))}.`, v); ship(v, `Entering through the ${PORT.entrances[v.ent].n}${v.small ? '' : `, for ${bName(berthOf(v.berth))}`}.`); return [true]; },
@@ -138,7 +139,7 @@ const CMD = {
     ctl(v.freq === 'PC' ? 'PC' : 'CH', `${short(v)}, information: anchor at ${a.n}, position ${a.id}${i + 1}, bearing ${deg3(brg(pos(v), a.at[i]))}, ${(dist(pos(v), a.at[i])/NM).toFixed(1)} miles.${sheltered(a) ? '' : ' It is open to this wind.'} Report when brought up.`, v); ship(v, `Anchorage ${a.id}${i + 1}, will report when anchored.`); return [true]; },
   WEIGH(v){ if (v.st !== 'ANCHORED') return [false, 'Not at anchor.']; met(v); ctl(v.freq === 'PC' ? 'PC' : 'CH', `${short(v)}, you may weigh anchor and proceed. ${trafficLine(v)}`, v); ship(v, 'Weighing anchor, thank you.'); leaveAnchor(v); return [true]; },
   WARN(v){ if (!v.rogue) return [false, 'It is where it should be.']; if (v.need && v.need.k !== 'WARN' && v.need.k !== 'INTRUDE') return [false]; met(v); const in_ = v.kind === 'yacht' || v.kind === 'fishing'; ctl(in_ ? 'PC' : 'CH', in_ ? `${short(v)}, warning: you are in the approach to the ${entN(v.ent)} without permission. Turn away to the south now.` : `${short(v)}, warning: you are in the wrong lane of the separation scheme. Alter course to starboard and leave it.`, v); ship(v, 'Sorry, altering course now.'); v.rogue = false; if (v.fix) v.fix(v); S.score.pts += 5; return [true]; },
-  ASSIST(v){ if (!v.nuc) return [false, 'It is not in difficulty.']; const t = S.craft.find(c => c.k === 'tug' && !c.job); if (!t) return [false, 'No tug is free.']; t.job = { v, k: 'assist' }; v.tugs.push(t); met(v, 'NUC'); ctl('PC', `${short(v)}, ${t.n} is on the way to you. Keep me informed.`, v); ship(v, 'Thank you, standing by for the tug.'); return [true]; },
+  ASSIST(v){ if (!v.nuc) return [false, 'It is not in difficulty.']; const t = S.craft.find(c => freeTug(c)); if (!t) return [false, 'No tug is free.']; t.job = { v, k: 'assist' }; v.tugs.push(t); met(v, 'NUC'); ctl('PC', `${short(v)}, ${t.n} is on the way to you. Keep me informed.`, v); ship(v, 'Thank you, standing by for the tug.'); return [true]; },
   ROUTE(v, pts){ if (v.st === 'ALONGSIDE' && v.leg === 'ARR' && v.visit) { v.nextWps = pts; return [true, `${v.n}: track out saved for its sailing.`]; } if (!v.wps) return [false, 'It has no plan to change.']; if (v.kind === 'ship') return [false, 'Ships passing through only take information and advice.']; if (v.passed && v.leg === 'ARR') return [false, 'Already in the harbour.']; v.wps = pts; replan(v, true); if (moving(v) || v.leg === 'ARR') { ctl(v.freq === 'PC' ? 'PC' : 'CH', `${short(v)}, advice: new track, ${pts.length} waypoint${pts.length > 1 ? 's' : ''}, first course ${deg3(brg(pos(v), pts[0] || PORT.entrances[v.ent].out))}.`, v); ship(v, 'New track received, altering now.'); } return [true]; },
   RAMP: v => termCmd(v, 'RAMP'), UNLOAD: v => termCmd(v, 'UNLOAD'), LOAD: v => termCmd(v, 'LOAD'), CLOSE: v => termCmd(v, 'CLOSE') };
 function setGate(v, id, o){ const g = v.gates.find(g => g.id === id); if (g) g.open = o; }
@@ -161,8 +162,27 @@ function restWps(v){ const l = v.legs[v.m.i], w = v.wps || []; if (!l || l.k !==
 function replan(v, fresh){ if (!fresh) v.wps = restWps(v); if (v.leg === 'ARR' && v.visit && !v.passed) { const o = v.clr.enter; if (o && v.ent) v.clr.enter = o; planIn(v, true); v.m.i = 0; v.m.s = 0; } else if (v.leg === 'DEP') { if (v.passed) planOut(v, true); else if (v.st === 'ALONGSIDE') planOut(v); else { const t = v.legs[v.legs.length-1], e = PORT.entrances[v.ent]; if (v.m.i === v.legs.length - 1) { const n = track([pos(v), off(pos(v), v.m.h, 40), [...e.mid, 320], [...e.away, 700], ...v.wps], 800), sE = nearestS(n.path, e.mid)[0], d = sE - t.sE + v.m.s; n.stop = false; n.sE = sE; n.lim = t.lim.map(([s, k]) => [s - t.sE + sE, k]); v.gates.forEach(g => { if (g.id === 'exit') g.s = sE - 360; }); v.legs[v.m.i] = n; v.m.s = 0; } } } else if (v.anch) toAnchor(v, v.anch.a, v.anch.i, v.wps); }
 // ── pilots, tugs and the other harbour craft ──
 function callPilot(v){ v.pilotReq = true; const b = S.craft.find(c => c.k === 'pilot'); if (v.pilot) return; v.pilot = 'asked'; if (v.leg === 'DEP') { v.pilotT = S.t + rnd(150, 420); return; } (b.q = b.q || []).push(v); }
-function reqTugs(v, n){ const tn = n ?? Math.max(tugsNeeded(v), v.tugWant || 0); v.tugReq = tn; const f = S.craft.filter(c => c.k === 'tug' && !c.job); if (f.length < tn - v.tugs.length) return; while (v.tugs.length < tn) { const t = f.shift(); t.on = false; t.job = { v, k: 'berth' }; v.tugs.push(t); } }
+function reqTugs(v, n){ const tn = n ?? Math.max(tugsNeeded(v), v.tugWant || 0); v.tugReq = tn; const f = S.craft.filter(c => freeTug(c)); if (f.length < tn - v.tugs.length) return; while (v.tugs.length < tn) { const t = f.shift(); t.on = false; t.job = { v, k: 'berth' }; v.tugs.push(t); } }
+// a port can call in more tugs for a gale: there already when one is forecast, in from sea when the wind gets up, and away again after
+const tugWind = () => Math.max(S.wx0.kn, S.wx0.gust*.82);
+function galeTugs(first){
+  const G = PORT.craft.gale; if (!G) return; const w = tugWind(), X = S.craft.filter(c => c.extra);
+  if (w >= G.at[0]) { if (!X.length) { G.tugs.forEach((t, i) => { const p = first ? [t.x, t.y] : [G.sea[0] + i*90, G.sea[1] - i*60]; S.craft.push({ k: 'tug', extra: true, ...t, x: p[0], y: p[1], hx: t.x, hy: t.y, hh: t.h, v: 0, job: null }); }); note(first ? `Gale: ${G.tugs.length} more tugs are standing by, ${S.craft.filter(c => c.k === 'tug').length} in all.` : `${G.tugs.length} more tugs are on the way for the gale. They come in from the east.`); }
+    for (const c of X) if (c.off) { const t = G.tugs.find(t => t.n === c.n); c.off = false; c.hx = t.x; c.hy = t.y; } }
+  else if (w < G.at[1]) { for (const c of X) if (!c.off && !c.job) { c.off = true; [c.hx, c.hy] = G.sea; } S.craft = S.craft.filter(c => !(c.off && dist([c.x, c.y], G.sea) < 150)); }
+}
+const freeTug = c => c.k === 'tug' && !c.job && !c.off;
 function freeTugs(v){ for (const t of v.tugs) t.job = null; v.tugs = []; }
+// small craft find their way between points of open water: both sides of each entrance, and PORT.craft.via
+let VIA = null;
+const wet = (a, b, ea, eb) => { const d = dist(a, b); if (d <= ea + eb) return true; const p = k => [lerp(a[0], b[0], k/d), lerp(a[1], b[1], k/d)]; return !lineOnLand(p(ea), p(d - eb), 8); };
+function wayBy(a, b){     // the turning points from a to b, without b. The last few metres may be beside a quay
+  if (wet(a, b, 15, 25)) return [];
+  if (!VIA) { const P = [...(PORT.craft.via || [])]; for (const e of Object.values(PORT.entrances)) P.push(off(e.mid, e.face + 180, 160), e.mid, off(e.mid, e.face, 300)); VIA = { P, E: P.map(p => P.map(q => wet(p, q, 0, 0) ? dist(p, q) : 1e9)) }; }
+  const { P, E } = VIA, n = P.length, D = P.map(p => wet(a, p, 15, 0) ? dist(a, p) : 1e9), from = P.map(() => -1), done = P.map(() => false), end = P.map(p => wet(p, b, 0, 25) ? dist(p, b) : 1e6 + dist(p, b)*9);
+  if (!D.some(d => d < 1e9)) P.forEach((p, k) => D[k] = 1e5 + dist(a, p)*9);
+  for (;;) { let k = -1; for (let i = 0; i < n; i++) if (!done[i] && D[i] < 1e9 && (k < 0 || D[i] < D[k])) k = i; if (k < 0) break; done[k] = true; for (let i = 0; i < n; i++) if (D[k] + E[k][i] < D[i]) { D[i] = D[k] + E[k][i]; from[i] = k; } }
+  let k = 0; for (let i = 1; i < n; i++) if (D[i] + end[i] < D[k] + end[k]) k = i; const way = []; for (; k >= 0; k = from[k]) way.unshift(P[k]); return way; }
 function craftStep(c, dt){
   let tx = c.hx, ty = c.hy, th = c.hh, kn = 9, arrive = 12; const j = c.job;
   if (c.k === 'pilot') { if (!j && c.q && c.q.length) { const v = c.q.shift(); if (!v.gone && v.pilot === 'asked') c.job = { v, k: v.leg === 'DEP' ? 'dep' : 'arr' }; } }
@@ -173,8 +193,8 @@ function craftStep(c, dt){
     if (c.k === 'tug' && j.k === 'assist') { [tx, ty] = off(pos(v), v.m.h + 90, v.T.beam/2 + 10); kn = 13; if (dist([c.x, c.y], [tx, ty]) < 60) v.towed = true; if (!v.nuc) c.job = null; }
     if (c.k === 'pilot') { if (j.k === 'dep') { [tx, ty] = off(pos(v), v.m.h + 90*tugSide(v), v.T.beam/2 + 8); kn = 14; if (dist([c.x, c.y], [tx, ty]) < 30) { j.w = (j.w || 0) + dt; if (j.w > 60) { v.pilot = 'on'; v.pilotReq = false; ship(v, 'Pilot on board.'); c.job = null; } } } else { [tx, ty] = off(pos(v), v.m.h + 90, v.T.beam/2 + 9); kn = 18; if (dist([c.x, c.y], [tx, ty]) < 60) { j.w = (j.w || 0) + dt; c.h = v.m.h; if (j.w > 100) { v.pilot = 'on'; v.pilotReq = false; ship(v, 'Pilot on board, ready to proceed.'); c.job = null; } } } }
     if (c.k === 'patrol') { [tx, ty] = off(pos(v), v.m.h + 180, 60); kn = 20; if (!v.rogue) c.job = null; } }
-  // round the breakwater: through the nearer entrance when the target is on the other side of it
-  const me = [c.x, c.y], inH = inPoly(me, PORT.harbour), tIn = inPoly([tx, ty], PORT.harbour); let goal = [tx, ty]; if (inH !== tIn) { const E = Object.values(PORT.entrances).sort((a, b) => dist(me, a.mid) + dist(a.mid, goal) - dist(me, b.mid) - dist(b.mid, goal))[0], [p, q] = inH ? [off(E.mid, E.face + 180, 120), off(E.mid, E.face, 260)] : [off(E.mid, E.face, 260), off(E.mid, E.face + 180, 120)]; if (dist(me, E.mid) > 130 && !(c.thru === E)) goal = p; else { c.thru = E; goal = q; } } else { c.thru = null; const o = PORT.entrances.E; if (!inH && lineOnLand(me, goal, 60)) goal = [1500, -1300]; else if (inH && lineOnLand(me, goal, 30) && !c.job) goal = [-380, -60]; else if (inH && lineOnLand(me, goal, 30)) goal = dist(me, [-380, -60]) > 60 && c.x < 100 ? [-380, -60] : goal; }
+  // the shortest way there by water
+  const me = [c.x, c.y], to = [tx, ty]; if (!c.way || S.t > c.wayT || dist(to, c.wayTo) > 25) { c.way = wayBy(me, to); c.wayTo = to; c.wayT = S.t + 20; } while (c.way.length && dist(me, c.way[0]) < 12) c.way.shift(); const goal = c.way[0] || to;
   const d = dist(me, goal), last = goal[0] === tx && goal[1] === ty, w = last ? Math.min(kn*KN, Math.sqrt(2*.15*Math.max(0, d - 1)) + (j && d > 3 ? j.v.m.v : 0)) : kn*KN; c.v += clamp(w - c.v, -.4*dt, .25*dt); if (d < 2) c.v = 0; const hb = d > arrive ? brg(me, goal) : th; c.h = norm(c.h + clamp(angDiff(c.h, hb), -7*dt, 7*dt)); const st = Math.min(d, c.v*dt); if (d > .2) { c.x += (goal[0] - c.x)/d*st; c.y += (goal[1] - c.y)/d*st; }
 }
 const tugSide = v => { const b = berthOf(v.berth); if (!b) return 1; const P = berthPose(b, v.T), q = b.at ? b.at : b.face; if (!b.at) return Math.sign(angDiff(b.hdg, b.nrm)) || 1; return ({ 2: -1, 3: 1, 5: -1, 6: 1, 7: 1, 8: -1, 9: 1 })[b.id] || 1; };
@@ -267,7 +287,7 @@ function guard(){
 // ── one second of the port ──
 function tick(dt = 1){
   S.t += dt; S.tick += dt; if (S.tick % 5 < dt) guard();
-  for (const v of S.ships) if (!v.gone) shipStep(v, dt); for (const c of S.craft) craftStep(c, dt);
+  for (const v of S.ships) if (!v.gone) shipStep(v, dt); for (const c of S.craft) craftStep(c, dt); if (S.tick % 60 < dt) galeTugs();
   if (S.tick % 10 < dt) { for (const vis of S.visits) if (vis.st === 'due' && S.t >= vis.arr - runIn(vis) + (vis.j = vis.j ?? rnd(-240, 420))) spawnVisit(vis);
     if (S.ships.some(v => v.gone)) { S.ships = S.ships.filter(v => !v.gone); if (S.sel && !S.ships.includes(S.sel)) S.sel = null; } }
   if (!S.opt.lesson) { if (S.t - S.lastThru > 0) { S.lastThru = S.t + rnd(230, 520); spawnThru(rand() < .5 ? 'SW' : 'NE'); } if (typeof eventStep === 'function') eventStep(dt); }

@@ -33,6 +33,9 @@ const PORT = {
     { id: 'WD5', n: 'Cargo west face', k: 'cargo', face: [-873, -497], nrm: 127, hdg: 37, sw: [[-735, -622]], loa: 150, depth: 9, ent: 'W' }],
   craft: {      // harbour craft and where they lie
     tugs: [{ n: 'DHB Doughty', x: -585, y: -226, h: 60 }, { n: 'DHB Dauntless', x: -612, y: -242, h: 60 }],
+    // tugs brought in for a gale (invented names): in at this wind, away again below the second, from and to this point at sea
+    gale: { at: [33, 27], sea: [3600, -2300], tugs: [{ n: 'Kent Guardian', x: -578, y: -239, h: 60 }, { n: 'Channel Warden', x: -605, y: -255, h: 60 }] },
+    via: [[-300, 20], [-420, -170], [-250, -380], [-430, -620], [-700, -680], [200, 0], [450, 250], [700, 420], [800, 150], [520, -250], [1500, -150], [1300, -700], [700, -900], [200, -1100], [-500, -1250], [1900, 900]],      // open water, for small craft finding their way
     pilot: { n: 'DHB Diligent', x: -636, y: -258, h: 60 }, patrol: { n: 'Harbour patrol', x: -553, y: -207, h: 60 }, lines: 3 },
   marina: { track: [[-25, -924], [-251, -503], [-512, -95], [-540, -69], [-565, -82], [-600, -141], [-632, -177], [-690, -195], [-900, -125], [-1049, -69]], ent: 'W' },
   // where ships wait or shelter: good: the winds (from, to, clockwise) each one is sheltered from; max: longest ship

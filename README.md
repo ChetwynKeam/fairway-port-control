@@ -39,6 +39,7 @@ The microphone for spoken orders works there (Chrome, Edge or Safari).
 ## Tests
 - `test/all.sh`, `test/days.sh`, `test/more.sh <seed>`: the AI runs the port for hours in every weather. No contacts, nothing stuck, nothing aground.
 - `node test/lessons.cjs`: every exercise played through by its own commands, and typed orders.
+- `node test/tugs.cjs move`: the extra tugs for a gale come, work and go. `node test/tugs.cjs <extra tugs> <seed> <start hour> <level>` shows how long ships wait.
 - `node test/signals.cjs`: entrance signals set by hand.
 - `node test/shot.cjs <dir>`: screenshots on a desktop and a phone, and any script errors.
 
@@ -46,11 +47,13 @@ The microphone for spoken orders works there (Chrome, Edge or Safari).
 - Ships waiting outside each need a place of their own beside the approach line, or one that is not cleared blocks the others.
 - Ships leaving pass a different point outside the entrance (`away`) from ships coming in (`out`).
 - Tugs are taken all at once or not at all; two ships with one tug each wait for ever.
+- Small craft need real route finding (`wayBy`) and open-water points (`craft.via`). Heading straight for a ship left tugs stuck on the breakwater, and only a check of each tug job showed it.
+- Two extra tugs in a gale (`craft.gale`) are enough; four did no better.
 - A speed limit holds only until the next one in `lim`, so limits may rise again.
 
 ## What is real and what is not
 From published sources: harbour layout, buoys, lights and lanes (OpenStreetMap), VHF channels, three-light entry signals, asking leave before entering or leaving, the one-mile limit, ferries berthing stern to.
-Representative: timetable, loads, berth depths, wind limits, tug use, tide heights to about a few decimetres, anchorage positions. Invented: names of cruise, cargo, passing and small craft. No live ship positions.
+Representative: timetable, loads, berth depths, wind limits, tug use, tide heights to about a few decimetres, anchorage positions. Invented: names of cruise, cargo, passing and small craft, and of the two gale tugs. No live ship positions.
 
 Reading: [Dover Port Control](https://www.noonsite.com/business/dover-port-control/), [Dover marina and harbour notes](https://www.visitmyharbour.com/harbours/channel-east/dover-marina/), MAIB report on *Pride of Provence* (2003), [cruise berths](https://www.cruiseeurope.com/port-information/dover).
 
