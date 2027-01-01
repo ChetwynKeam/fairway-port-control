@@ -1,0 +1,54 @@
+# Fairway Port Control
+
+A port control simulator for the browser, built the way Clearway ATC is: one engine, one profile and map for each port. First port: **Dover**.
+A game, not for navigation, and not connected with the Port of Dover or the ferry companies.
+
+    python3 build.py            # src/ -> docs/ (front page and one folder for each port)
+    python3 -m http.server -d docs 8000
+
+`build.py --single dover out.html` writes one port as a page of its own (`tools/sheets.py dover tiles` makes the `tiles/` to put beside it).
+
+## Putting it online
+The built site is in `docs/`. In the repository's Settings, Pages, choose Deploy from a branch, `main`, `/docs`.
+The microphone for spoken orders works there (Chrome, Edge or Safari).
+
+## What is in it
+| File | Does |
+|---|---|
+| `src/core.js` | geometry, clock, sun, tide from harmonic constituents, tidal stream, land mask |
+| `src/nav.js` | tracks as curves, swinging, moving sideways, speed limits, look-ahead, closest approach |
+| `src/sim.js` | ships, the day's visits, berths, clearances (`CMD`), signals, pilot, tugs, shelter and anchors, collision guard |
+| `src/terminal.js` | lorries and cars on the mapped one-way roads, booths, lanes, ramps, loading, cargo, passengers |
+| `src/ai.js` | the AI at each position (it uses the same commands), surprises and weather |
+| `src/phrase.js`, `src/radio.js` | typed and spoken orders, voices and sounds |
+| `src/view.js`, `src/ui.js` | chart (satellite, map, radar), panels, passage and berth planners |
+| `src/academy.js` | guided exercises |
+| `src/ports/<id>.js` | the port profile; `<id>.geo.js` is generated |
+
+## Adding a port
+1. `tools/ports/<id>.json`: origin, tile levels, sea seeds, road entries, check-in and border booths. Copy Dover's.
+2. Fetch the map with `tools/osm.py`, find clear satellite days with `tools/scenes.py`, get their colours with `tools/sat.py` (near and wide), and put height data in `x/`.
+3. `tools/ground.py` makes the tiles, then `tools/geo.py`, then `tools/roads.py` (it adds to geo's file) make `<id>.geo.js`.
+4. `src/ports/<id>.js`: channels, entrances, berths, routes, lanes, anchorages, timetable, ships, tide.
+5. Add a line to `PORTS` in `build.py` and a card in `src/home.html`.
+6. Run the tests. Look at every berth with a ship on it at close zoom: hulls must lie beside the quay, not on it.
+
+## Tests
+- `test/all.sh`, `test/days.sh`, `test/more.sh <seed>`: the AI runs the port for hours in every weather. No contacts, nothing stuck, nothing aground.
+- `node test/lessons.cjs`: every exercise played through by its own commands, and typed orders.
+- `node test/shot.cjs <dir>`: screenshots on a desktop and a phone, and any script errors.
+
+## Lessons from Dover
+- Ships waiting outside each need a place of their own beside the approach line, or one that is not cleared blocks the others.
+- Ships leaving pass a different point outside the entrance (`away`) from ships coming in (`out`).
+- Tugs are taken all at once or not at all; two ships with one tug each wait for ever.
+- A speed limit holds only until the next one in `lim`, so limits may rise again.
+
+## What is real and what is not
+From published sources: harbour layout, buoys, lights and lanes (OpenStreetMap), VHF channels, three-light entry signals, asking leave before entering or leaving, the one-mile limit, ferries berthing stern to.
+Representative: timetable, loads, berth depths, wind limits, tug use, tide heights to about a few decimetres, anchorage positions. Invented: names of cruise, cargo, passing and small craft. No live ship positions.
+
+Reading: [Dover Port Control](https://www.noonsite.com/business/dover-port-control/), [Dover marina and harbour notes](https://www.visitmyharbour.com/harbours/channel-east/dover-marina/), MAIB report on *Pride of Provence* (2003), [cruise berths](https://www.cruiseeurope.com/port-information/dover).
+
+## Licences
+Contains modified Copernicus Sentinel data 2023-2026. Contains Environment Agency information © Environment Agency and database right (Open Government Licence v3). Layout and map © OpenStreetMap contributors (ODbL).
