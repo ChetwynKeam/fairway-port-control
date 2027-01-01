@@ -4,7 +4,7 @@ simulator under play/. A new port needs: src/ports/<id>.js (its profile), <id>.g
 import json, math, pathlib, re, sys
 root = pathlib.Path(__file__).parent; src = root/'src'; out = root/'docs'; SITE = 'https://chetwynkeam.github.io/fairway-port-control/'
 PORTS = {'dover': dict(title='Dover port control', name='Dover', desc='A port control simulator for the Port of Dover. You clear ferries, cargo ships, cruise ships and yachts in and out, plan their tracks and berths, turn them round at the terminal and find anchorages in a gale, on a satellite or street map chart. A harbour master or vessel traffic game.')}
-ENGINE = ['core', 'nav', 'sim', 'terminal', 'ai', 'phrase', 'radio', 'view', 'academy', 'career', 'ui']
+ENGINE = ['core', 'nav', 'sim', 'marina', 'terminal', 'ai', 'watch', 'save', 'phrase', 'radio', 'view', 'detail', 'academy', 'career', 'ui']
 r = lambda p: (src/p).read_text(encoding='utf-8')
 def w(p, t): p = out/p; p.parent.mkdir(parents=True, exist_ok=True); p.write_text(t, encoding='utf-8')
 # ── the simulator
