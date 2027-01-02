@@ -46,6 +46,7 @@ The microphone for spoken orders works there (Chrome, Edge or Safari).
 ## Tests
 Each runs for Dover, or for another port with `PORT=portsmouth` in front (`tugs.cjs` is for Dover only).
 - `node test/stress.cjs [hours] [weather] [level] [start hour] [seed]`: every hull checked against the land and every other hull, and how long ships wait.
+- `node test/ferries.cjs`: local ferries do not wait outside for more than an hour, and two never lie on one berth.
 - `test/all.sh`, `test/days.sh`, `test/more.sh <seed>`: the AI runs the port for hours in every weather. No contacts, nothing stuck, nothing aground.
 - `node test/jobs.cjs [kind ...]`: every emergency and harbour job run to its end by the AI, by a player, and ignored.
 - `node test/save.cjs`: a saved watch, opened again, goes on exactly as the one that never stopped.
@@ -69,7 +70,7 @@ Each runs for Dover, or for another port with `PORT=portsmouth` in front (`tugs.
 - Before the channel closes for a carrier, refuse everyone who would not be clear in time. Without that the carrier waited an hour for the last one.
 - Ships going the same way may follow a carrier well astern (`followAt` in `src/naval.js`), timed to reach the entrance ten minutes after it. Waiting for the channel to open first cost each of them half an hour.
 - A ship must keep back from one that is turning round ahead of it, not only from one on its track.
-- Ferries of one route that share a landing place leave together or wait for each other.
+- Ferries of one route that share a landing place leave together or wait for each other. If the wind stops the service, the one alongside still sails when the other is waiting outside for its berth.
 
 ## What is real and what is not
 Portsmouth, from published sources: layout (OpenStreetMap), channels 11 and 12, the closed channel for the carriers, the 250, 100 and 50 metre zones, passing areas, the small boat channel, the speed limit, jetty codes and the form of the movement programme. Representative or invented: where each ship lies, every naval move and its time, wind and tide limits, tug and escort numbers, entrance signals, timetables, visiting warships, cargo and cruise ships, all emergencies.
