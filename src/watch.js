@@ -20,7 +20,7 @@ const legGuess = v => dist(pos(v), PORT.entrances[v.ent].mid)/(v.T.vs*KN*.7);
 const inWay = v => usingEnt(v.ent, v.leg === 'DEP' ? 'out' : 'in') && usingEnt(v.ent, v.leg === 'DEP' ? 'in' : 'out').find(o => o !== v && !o.small && meets(v, o));
 function blocked(v){
   const k = v.need.k; if (['ENTER', 'SAIL'].includes(k) && v.visit && v.st !== 'ANCHORED') { const q = berthStop(v); if (q && !(k === 'ENTER' && S.out[v.berth] > S.t)) return q[0].toLowerCase() + q.slice(1).replace(/\.$/, ''); } if (k === 'SAIL' || k === 'EXIT') { if (S.shutDest[v.to] > S.t) return `${routeN(v.to)} is closed until ${hm(S.shutDest[v.to])}`; }
-  if (['ENTER', 'SAIL', 'EXIT'].includes(k) && S.shut && S.shut.id !== v.id) return `the channel is closed for ${S.shut.n}`; if (k[0] === 'N' && k !== 'NOPEN') return navalBlock(v);
+  if (['ENTER', 'SAIL', 'EXIT'].includes(k) && shutFor(v, k === 'ENTER' ? 'in' : 'out')) return `the channel is closed for ${S.shut.n}`; if (k[0] === 'N' && k !== 'NOPEN') return navalBlock(v);
   if (k === 'ENTER' && v.visit) { const o = occupant(v); if (o) return o.leg === 'DEP' && o.need ? null : `waiting for ${o.n} to leave ${bName(berthOf(v.berth))}`; if (S.wx.kn > 52) return 'too much wind to enter'; }
   if (['ENTER', 'SAIL', 'EXIT'].includes(k)) { const o = inWay(v); if (o) return `after ${o.n} clears the ${entN(v.ent)}`; if (v.pilotReq && v.pilot !== 'on') return 'the pilot is on the way'; if (!v.small && v.tugs.length < tugsNeeded(v) && S.craft.filter(freeTug).length < tugsNeeded(v) - v.tugs.length) return 'no tug is free yet'; }
   return null; }

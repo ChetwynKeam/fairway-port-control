@@ -67,6 +67,7 @@ Each runs for Dover, or for another port with `PORT=portsmouth` in front (`tugs.
 - One narrow entrance: ships may meet in the wide part (`pass`, metres from the gap), so inbound and outbound tracks are apart (`chan`/`chanOut`, `inner`/`innerOut`).
 - Distances that suit Dover's wide harbour stop everything in a narrow one. They are in `PORT.zone` (`gap`, `near`, `yield`, `swap`).
 - Before the channel closes for a carrier, refuse everyone who would not be clear in time. Without that the carrier waited an hour for the last one.
+- Ships going the same way may follow a carrier well astern (`followAt` in `src/naval.js`), timed to reach the entrance ten minutes after it. Waiting for the channel to open first cost each of them half an hour.
 - A ship must keep back from one that is turning round ahead of it, not only from one on its track.
 - Ferries of one route that share a landing place leave together or wait for each other.
 
