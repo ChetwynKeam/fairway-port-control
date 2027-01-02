@@ -47,6 +47,7 @@ The microphone for spoken orders works there (Chrome, Edge or Safari).
 Each runs for Dover, or for another port with `PORT=portsmouth` in front (`tugs.cjs` is for Dover only).
 - `node test/stress.cjs [hours] [weather] [level] [start hour] [seed]`: every hull checked against the land and every other hull, and how long ships wait.
 - `node test/ferries.cjs`: local ferries do not wait outside for more than an hour, and two never lie on one berth.
+- `node test/orders.cjs [seed ...]`: two ships stopped close together get away from each other, and ships given one order after another do not get stuck.
 - `test/all.sh`, `test/days.sh`, `test/more.sh <seed>`: the AI runs the port for hours in every weather. No contacts, nothing stuck, nothing aground.
 - `node test/jobs.cjs [kind ...]`: every emergency and harbour job run to its end by the AI, by a player, and ignored.
 - `node test/save.cjs`: a saved watch, opened again, goes on exactly as the one that never stopped.

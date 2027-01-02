@@ -99,3 +99,4 @@ h1,h2,.hd h2{font-family:var(--head);letter-spacing:-.02em}h1{font-weight:700}
 body.rp #left,body.rp #sheet,body.rp #radio,body.rp #dock,body.rp #top,body.rp #lesson,body.rp #toasts{visibility:hidden}
 .ja .go,#rp .go{margin:0}#rp select{min-height:38px;padding:0 8px;border:1px solid var(--line2);border-radius:7px;background:var(--panel);color:inherit;font:inherit}
 body.rp #credit{bottom:auto;top:10px;right:10px;left:auto}@media(max-width:860px){#toasts>*:not(:last-child){display:none}body.rp #credit{top:auto;bottom:205px}}
+@media(max-width:430px){#top{gap:5px}.name{flex:0 1 auto;min-width:0;overflow:hidden}.name b{font-size:13px;letter-spacing:-.02em;overflow:hidden;text-overflow:ellipsis}.box,.ctl{flex:none}.box b{font-size:12.5px}#clock b{font-size:15px}#clock small{font-size:10px}#pause{min-width:48px;padding:4px 4px;font-size:13px}#speed{width:48px}}

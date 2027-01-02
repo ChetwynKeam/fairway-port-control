@@ -87,7 +87,7 @@ const PORT = {
   stray: { ent: 'E', pts: [[2900, 1500], [2150, -165], [1264.744250370276, 69.23860489327278], [1000, -900], [300, -2100]], stop: 2646.122942192009, say: 'is crossing the Eastern approach without calling.', need: 'In the ferry approach' },
   // ways to and from the anchorages
   ways: {
-    toAnchor(me, g, a){ const c = [200, 0]; let w = []; if (nearSeg(c, me, g) < 3600) { w = [[2600, -5400], [7200, -1600]]; if (g[0] < me[0]) w.reverse(); w = w.filter(p => dist(me, p) < dist(me, g) + 4000 && dist(p, g) < dist(me, g) + 1500); } else if (lineOnLand(me, g, 150)) w = [[9000, 600]]; if (w.length && lineOnLand(w[0], g, 150)) w.push([8600, 5200]); return w; },
+    toAnchor(me, g, a){ const c = [200, 0]; let w = []; if (nearSeg(c, me, g) < 3600) { w = [[2600, -5400], [7200, -1600]]; if (g[0] < me[0]) w.reverse(); w = w.filter(p => dist(me, p) < dist(me, g) + 4000 && dist(p, g) < dist(me, g) + 1500); } else if (lineOnLand(me, g, 150)) w = [[9000, 600]]; if (w.length > 1) { const h = brg(w[0], w[1]) + 90; w = w.map(p => off(p, h, 260)); } if (w.length && lineOnLand(w[0], g, 150)) w.push([8600, 5200]); return w; },
     back: a => a.id === 'D' || a.id === 'M' ? [[8600, 3200], [5600, 700]] : [[1500, -4200]],
     leave: (a, nx, back) => a.id === 'F' ? nx === 'north' ? [[3600, -4800], ...back.slice(1)] : back.slice(2) : nx === 'north' ? back.slice(3) : [[9200, 2600], [7200, -2600], ...back.slice(1)],
     shelterFrom: dir => dir > 90 && dir < 300 ? ['west', 'north', 'west'] : ['north', 'west'] },
